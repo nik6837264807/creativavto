@@ -37,7 +37,7 @@
 
   <!-- ОСНОВНОЙ ИНТЕРФЕЙС ПРИЛОЖЕНИЯ -->
   <div id="app-shell" class="hidden">
-    <header>
+        <header>
       <div class="header-left" onclick="openGarageModal()">
         <div class="header-title">CreativAvto</div>
         <div id="header-car" class="car-selector">🚗 Выбрать авто ▼</div>
@@ -180,7 +180,7 @@
       </section>
     </main>
 
-    <nav id="bottom-nav">
+  <nav id="bottom-nav">
       <button class="nav-item active" onclick="switchTab(0)"><div>🔧</div>Диагност</button>
       <button class="nav-item" onclick="switchTab(1)"><div>📋</div>Журнал ТО</button>
       <button class="nav-item" onclick="switchTab(2)"><div>📅</div>Заявки и СТО</button>
@@ -255,7 +255,7 @@
     
     // Запускаем app.js после инициализации (ВЕРСИЯ ОБНОВЛЕНА ДО 37)
     const script = document.createElement('script');
-    script.src = './app.js?v=39';
+    script.src = './app.js?v=40';
     document.body.appendChild(script);
   </script>
 </body>

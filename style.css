@@ -138,18 +138,69 @@ textarea { resize: vertical; min-height: 80px; }
 .link-primary { color: var(--primary); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .link-green { color: var(--green); font-weight: 700; text-decoration: none; display: inline-block; }
 
-/* --- ИИ-АВТОМЕХАНИК --- */
+/* --- КНОПКА ИИ-МЕХАНИК --- */
 .ai-hero { display: flex; flex-direction: column; align-items: center; padding: 20px 0; }
-.ai-circle {
-  width: 185px; height: 185px; border-radius: 50%; 
-  background: var(--primary-gradient); color: #FFF;
-  border: none; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  font-size: 16px; font-weight: 700; box-shadow: 0 10px 25px rgba(21,101,192,0.35); 
-  cursor: pointer; margin-bottom: 24px; transition: transform 0.2s, box-shadow 0.2s;
-}
-.ai-circle:active { transform: scale(0.95); box-shadow: 0 5px 15px rgba(21,101,192,0.2); }
-.ai-circle-icon { font-size: 48px; margin-bottom: 8px; }
 
+/* Контейнер для пульсации (чтобы ободок расходился наружу) */
+.ai-circle-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+/* Анимация пульсирующего черного ободка */
+.ai-circle-wrapper::before,
+.ai-circle-wrapper::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  border-radius: 50%;
+  border: 2px solid #000; /* Черный ободок */
+  animation: pulse-ring 2.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+.ai-circle-wrapper::after {
+  animation-delay: 1.25s; /* Вторая волна для плавности */
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.95); opacity: 1; }
+  100% { transform: scale(1.4); opacity: 0; }
+}
+
+/* Сама кнопка */
+.ai-circle {
+  width: 185px; 
+  height: 185px; 
+  border-radius: 50%; 
+  background: #E0E0E0; /* Светло-серый фон */
+  color: #000; /* Черный текст */
+  border: 2px solid #000; /* Черный статичный ободок */
+  display: flex; 
+  flex-direction: column; 
+  align-items: center; 
+  justify-content: center;
+  font-size: 18px; 
+  font-weight: 800; 
+  box-shadow: 0 4px 15px rgba(0,0,0,0.15); 
+  cursor: pointer; 
+  position: relative; 
+  z-index: 2; /* Чтобы кнопка была поверх анимации */
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.ai-circle:active { 
+  transform: scale(0.95); 
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1); 
+}
+
+.ai-circle-icon { 
+  font-size: 52px; 
+  margin-bottom: 10px; 
+  filter: grayscale(100%) brightness(0); /* Делаем эмодзи галочки/ключа черным */
+}
 /* --- НИЖНЕЕ МЕНЮ (Плавающее, стеклянное) --- */
 nav {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;

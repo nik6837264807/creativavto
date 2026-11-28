@@ -201,6 +201,30 @@ textarea { resize: vertical; min-height: 80px; }
   margin-bottom: 10px; 
   filter: grayscale(100%) brightness(0); /* Делаем эмодзи галочки/ключа черным */
 }
+
+/* --- НОВАЯ КНОПКА В СТИЛЕ "ЧЕРНЫЙ КОНТУР" --- */
+.btn-outline-dark {
+  background: #E0E0E0; /* Светло-серый фон */
+  color: #000; /* Черный текст */
+  border: 2px solid #000; /* Черный контур */
+  box-shadow: none; /* Убираем стандартную тень */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-outline-dark:active {
+  background: #D0D0D0; /* Чуть темнее при нажатии */
+  transform: scale(0.97);
+}
+
+/* --- ЧЕРНО-БЕЛЫЙ ЗНАЧОК --- */
+.bw-icon {
+  filter: grayscale(100%) brightness(0); /* Превращает эмодзи в черный цвет */
+  font-size: 20px;
+}
+
 /* --- НИЖНЕЕ МЕНЮ (Плавающее, стеклянное) --- */
 nav {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;

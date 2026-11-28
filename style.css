@@ -1,38 +1,38 @@
 :root {
   --primary: #1565C0;
   --primary-light: #E3F2FD;
+  --primary-gradient: linear-gradient(135deg, #1976D2 0%, #0D47A1 100%);
   --green: #2E7D32;
   --green-light: #E8F5E9;
   --red: #C62828;
   --red-light: #FFEBEE;
   --bg: #F4F6F9;
-  --card: #FFFFFF;
+  --card: rgba(255, 255, 255, 0.85);
   --text: #1A1C1E;
   --muted: #6C757D;
-  --border: #E0E4E8;
+  --border: rgba(224, 228, 232, 0.6);
+  --glass-bg: rgba(255, 255, 255, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.4);
+  --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
 }
 
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, sans-serif;
-  /* Убираем стандартный синий контур при фокусе */
-  outline: none; 
-}
-
-/* Красивое выделение текста в полях */
-::selection {
-  background: var(--primary);
-  color: #FFFFFF;
+  outline: none;
 }
 
 body {
   margin: 0;
   background: var(--bg);
+  background-image: radial-gradient(circle at 10% 20%, rgba(21, 101, 192, 0.05) 0%, transparent 20%),
+                    radial-gradient(circle at 90% 80%, rgba(46, 125, 50, 0.05) 0%, transparent 20%);
   color: var(--text);
-  padding-bottom: calc(80px + env(safe-area-inset-bottom)); /* Увеличили отступ, чтобы клавиатура не перекрывала контент */
+  padding-bottom: calc(90px + env(safe-area-inset-bottom));
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  min-height: 100vh;
 }
 
 h2, h3, h4 { margin: 0 0 8px 0; }
@@ -47,9 +47,9 @@ h2, h3, h4 { margin: 0 0 8px 0; }
 .ml-auto { margin-left: auto; }
 .bold { font-weight: 700; }
 .muted-text { color: var(--muted); margin-bottom: 22px; font-size: 15px; }
-.pre-text { white-space: pre-line; line-height: 1.45; }
+.pre-text { white-space: pre-line; line-height: 1.5; }
 
-/* --- ЭКРАН АВТОРИЗАЦИИ --- */
+/* --- ЭКРАН АВТОРИЗАЦИИ (Стеклянный стиль) --- */
 .auth-container {
   padding: calc(36px + env(safe-area-inset-top)) 20px 24px;
   max-width: 440px;
@@ -58,60 +58,80 @@ h2, h3, h4 { margin: 0 0 8px 0; }
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: 100vh; /* Центрируем по вертикали */
+  min-height: 100vh;
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
 }
-.auth-logo { width: 76px; height: 76px; border-radius: 18px; margin: 0 auto 12px auto; }
+.auth-logo { width: 84px; height: 84px; border-radius: 20px; margin: 0 auto 16px auto; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
 
-/* --- ШАПКА --- */
+/* --- ШАПКА (Стеклянная) --- */
 header {
   position: sticky; top: 0; z-index: 20;
-  background: rgba(255,255,255,0.95);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--border);
-  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--glass-border);
+  padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
   display: flex; justify-content: space-between; align-items: center;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.03);
 }
 .header-left { cursor: pointer; }
-.header-title { font-weight: 700; font-size: 17px; }
-.car-selector { font-size: 13px; color: var(--primary); font-weight: 600; margin-top: 2px; }
-.icon-btn { background: none; border: none; font-size: 20px; padding: 6px; cursor: pointer; transition: transform 0.1s; }
-.icon-btn:active { transform: scale(0.9); }
+.header-title { font-weight: 700; font-size: 18px; letter-spacing: -0.5px; }
+.car-selector { font-size: 13px; color: var(--primary); font-weight: 600; margin-top: 4px; display: flex; align-items: center; gap: 4px; }
+.icon-btn { background: rgba(255,255,255,0.5); border: 1px solid var(--glass-border); border-radius: 12px; font-size: 20px; padding: 8px; cursor: pointer; transition: all 0.2s; backdrop-filter: blur(4px); }
+.icon-btn:active { transform: scale(0.92); background: rgba(255,255,255,0.8); }
 
 /* --- КОНТЕНТ --- */
-main { 
+main { padding: 16px; max-width: 600px; margin: 0 auto; min-height: calc(100vh - 140px); }
+
+/* Карточки (Стеклянные) */
+.card { 
+  background: var(--glass-bg); 
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px; 
   padding: 16px; 
-  max-width: 600px; 
-  margin: 0 auto; 
-  min-height: calc(100vh - 140px); /* Чтобы контент не был слишком коротким */
+  margin-bottom: 14px; 
+  box-shadow: var(--glass-shadow);
+  transition: transform 0.2s;
 }
-.card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
-.card-green { background: var(--green-light); }
-.card-blue { background: var(--primary-light); }
-.card-red { background: var(--red-light); }
+.card-green { background: rgba(232, 245, 233, 0.8); border-color: rgba(46, 125, 50, 0.2); }
+.card-blue { background: rgba(227, 242, 253, 0.8); border-color: rgba(21, 101, 192, 0.2); }
+.card-red { background: rgba(255, 235, 238, 0.8); border-color: rgba(198, 40, 40, 0.2); }
 
 /* --- ПОЛЯ ВВОДА --- */
 input, textarea {
-  width: 100%; padding: 14px; border: 1px solid var(--border); border-radius: 12px;
-  font-size: 16px; background: #FFF; margin-bottom: 12px; 
-  transition: border-color 0.2s;
-  -webkit-appearance: none; /* Убираем стандартные тени на iOS */
+  width: 100%; padding: 16px; border: 1px solid var(--border); border-radius: 16px;
+  font-size: 16px; background: rgba(255,255,255,0.6); margin-bottom: 12px; 
+  transition: all 0.2s;
+  -webkit-appearance: none;
   appearance: none;
+  box-shadow: inset 0 1px 4px rgba(0,0,0,0.02);
 }
-input:focus, textarea:focus { border-color: var(--primary); }
+input:focus, textarea:focus { 
+  border-color: var(--primary); 
+  background: rgba(255,255,255,0.9);
+  box-shadow: 0 0 0 3px rgba(21, 101, 192, 0.15); 
+}
 textarea { resize: vertical; min-height: 80px; }
 
-/* --- КНОПКИ --- */
+/* --- КНОПКИ (Современные) --- */
 .btn {
-  width: 100%; padding: 15px; border: none; border-radius: 12px; font-size: 16px;
-  font-weight: 600; cursor: pointer; background: var(--primary); color: #FFF;
-  transition: transform 0.1s, background-color 0.2s;
+  width: 100%; padding: 16px; border: none; border-radius: 16px; font-size: 16px;
+  font-weight: 600; cursor: pointer; background: var(--primary-gradient); color: #FFF;
+  transition: all 0.2s;
   -webkit-appearance: none;
+  box-shadow: 0 4px 14px rgba(21, 101, 192, 0.3);
+  letter-spacing: 0.3px;
 }
-.btn:active { transform: scale(0.98); }
-.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn:active { transform: scale(0.97); box-shadow: 0 2px 8px rgba(21, 101, 192, 0.2); }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; box-shadow: none; transform: none; }
 .btn-auto { width: auto; padding: 14px 20px; white-space: nowrap; margin-bottom: 0; }
-.btn-tonal { background: var(--primary-light); color: var(--primary); }
-.btn-danger { background: transparent; border: 1.5px solid var(--red); color: var(--red); }
+.btn-tonal { background: var(--primary-light); color: var(--primary); box-shadow: none; }
+.btn-tonal:active { background: rgba(21, 101, 192, 0.2); }
+.btn-danger { background: transparent; border: 1.5px solid var(--red); color: var(--red); box-shadow: none; }
 .btn-link { background: none; border: none; color: var(--primary); font-size: 14px; font-weight: 600; margin-top: 16px; cursor: pointer; padding: 10px; }
 .btn-link-inline { background: none; border: none; color: var(--primary); font-size: 14px; font-weight: 600; cursor: pointer; }
 
@@ -119,58 +139,79 @@ textarea { resize: vertical; min-height: 80px; }
 .link-green { color: var(--green); font-weight: 700; text-decoration: none; display: inline-block; }
 
 /* --- ИИ-АВТОМЕХАНИК --- */
-.ai-hero { display: flex; flex-direction: column; align-items: center; padding: 10px 0 20px 0; }
+.ai-hero { display: flex; flex-direction: column; align-items: center; padding: 20px 0; }
 .ai-circle {
-  width: 185px; height: 185px; border-radius: 50%; background: var(--primary); color: #FFF;
+  width: 185px; height: 185px; border-radius: 50%; 
+  background: var(--primary-gradient); color: #FFF;
   border: none; display: flex; flex-direction: column; align-items: center; justify-content: center;
   font-size: 16px; font-weight: 700; box-shadow: 0 10px 25px rgba(21,101,192,0.35); 
-  cursor: pointer; margin-bottom: 24px; transition: transform 0.1s;
+  cursor: pointer; margin-bottom: 24px; transition: transform 0.2s, box-shadow 0.2s;
 }
-.ai-circle:active { transform: scale(0.95); }
-.ai-circle-icon { font-size: 46px; margin-bottom: 8px; }
+.ai-circle:active { transform: scale(0.95); box-shadow: 0 5px 15px rgba(21,101,192,0.2); }
+.ai-circle-icon { font-size: 48px; margin-bottom: 8px; }
 
-/* --- НИЖНЕЕ МЕНЮ --- */
+/* --- НИЖНЕЕ МЕНЮ (Плавающее, стеклянное) --- */
 nav {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
-  background: rgba(255,255,255,0.92);
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-  border-top: 1px solid var(--border);
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid var(--glass-border);
   display: flex; 
   padding-bottom: env(safe-area-inset-bottom);
-  box-shadow: 0 -1px 5px rgba(0,0,0,0.03);
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.04);
+  border-radius: 20px 20px 0 0;
 }
 .nav-item {
-  flex: 1; padding: 10px 4px; text-align: center; border: none; background: none;
+  flex: 1; padding: 12px 4px; text-align: center; border: none; background: none;
   color: var(--muted); font-size: 11px; font-weight: 500; cursor: pointer;
-  transition: color 0.2s;
+  transition: all 0.2s;
 }
 .nav-item.active { color: var(--primary); font-weight: 700; }
-.nav-item div { font-size: 22px; margin-bottom: 3px; }
+.nav-item div { font-size: 24px; margin-bottom: 4px; }
+.nav-item:active { transform: scale(0.9); }
 
-/* --- МОДАЛЬНЫЕ ОКНА --- */
+/* --- МОДАЛЬНЫЕ ОКНА (Стеклянные) --- */
 .modal-backdrop {
-  position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 50;
+  position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 50;
   display: flex; align-items: flex-end; justify-content: center;
-  animation: fadeIn 0.2s ease-out;
+  animation: fadeIn 0.3s ease-out;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 .modal-sheet {
-  background: #FFF; width: 100%; max-width: 600px; border-radius: 24px 24px 0 0;
+  background: var(--glass-bg);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--glass-border);
+  border-radius: 24px 24px 0 0;
+  width: 100%; max-width: 600px;
   padding: 24px 20px calc(24px + env(safe-area-inset-bottom)); 
   max-height: 88vh; overflow-y: auto;
-  overscroll-behavior: contain; /* Запрещает прокрутку страницы за модалкой */
-  animation: slideUp 0.25s ease-out;
+  overscroll-behavior: contain;
+  animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 -10px 40px rgba(0,0,0,0.1);
 }
 
 /* --- СЕТКА И ЭЛЕМЕНТЫ --- */
-.row-gap { display: flex; gap: 10px; align-items: center; }
+.row-gap { display: flex; gap: 12px; align-items: center; }
 .row-between { display: flex; justify-content: space-between; align-items: center; }
 .chips { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
-.chip { padding: 8px 16px; border-radius: 20px; border: 1px solid var(--border); background: #FFF; font-size: 14px; cursor: pointer; transition: all 0.2s; }
-.chip.active { background: var(--primary); color: #FFF; border-color: var(--primary); font-weight: 600; }
+.chip { 
+  padding: 8px 16px; border-radius: 20px; border: 1px solid var(--border); 
+  background: rgba(255,255,255,0.6); font-size: 14px; cursor: pointer; transition: all 0.2s; 
+}
+.chip.active { background: var(--primary); color: #FFF; border-color: var(--primary); font-weight: 600; box-shadow: 0 2px 8px rgba(21,101,192,0.3); }
 .divider { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 
 /* --- БАННЕР ДЛЯ IOS --- */
-.ios-banner { background: #FFF8E1; border: 1px solid #FFE082; border-radius: 12px; padding: 14px; font-size: 13px; margin-bottom: 14px; line-height: 1.45; color: #7A5A00; }
+.ios-banner { 
+  background: rgba(255, 248, 225, 0.8); 
+  border: 1px solid rgba(255, 224, 130, 0.6); 
+  border-radius: 16px; padding: 16px; font-size: 13px; margin-bottom: 16px; 
+  line-height: 1.5; color: #7A5A00; 
+  backdrop-filter: blur(8px);
+}
 
 /* --- АНИМАЦИИ --- */
 @keyframes fadeIn {

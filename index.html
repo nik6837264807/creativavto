@@ -53,7 +53,8 @@
       <!-- ВКЛАДКА 0: ДИАГНОСТ -->
       <section id="tab-0">
         <div id="ai-unlocked-area">
-                                        <div id="diagnost-home" class="ai-hero" style="padding-top: 30px;">
+          <!-- Уменьшили padding-bottom до 0, чтобы блок тарифов поднялся выше -->
+          <div id="diagnost-home" class="ai-hero" style="padding-top: 30px; padding-bottom: 0;">
             
             <!-- Обертка с БОЛЬШИМ отступом снизу (между кнопками) -->
             <div class="ai-circle-wrapper" style="margin-bottom: 60px;"> 
@@ -84,7 +85,8 @@
           </div>
         </div>
 
-        <div id="ai-locked-area" class="hidden">
+        <!-- Блок с тарифами. Добавили отрицательный margin-top, чтобы подтянуть его вверх -->
+        <div id="ai-locked-area" class="hidden" style="margin-top: -15px;">
           <div class="card card-blue">
             <h3 style="margin-top:0;">🔒 Доступ к ИИ-Автомеханику ограничен</h3>
             <p style="font-size:14px; color:var(--muted); margin-bottom:12px;">
@@ -259,7 +261,7 @@
     // Делаем доступными глобально для app.js
     window._fb = { auth, db, signInAnonymously, onAuthStateChanged, collection, query, where, getDocs, addDoc, setDoc, doc, updateDoc, deleteDoc, getDoc };
     
-    // Запускаем app.js после инициализации (ВЕРСИЯ ОБНОВЛЕНА ДО 37)
+    // Запускаем app.js после инициализации (ВЕРСИЯ ОБНОВЛЕНА ДО 46)
     const script = document.createElement('script');
     script.src = './app.js?v=46';
     document.body.appendChild(script);

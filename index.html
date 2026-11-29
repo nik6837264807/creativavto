@@ -608,22 +608,27 @@
       <section id="tab-0">
         <div id="ai-unlocked-area">
           <div id="diagnost-home" class="ai-hero">
-            <div class="ai-circle-wrapper">
-              <button class="ai-circle" onclick="openAiChat()">
-                <span class="ai-circle-icon">⚙</span>
-                <span>ИИ-Механик</span>
-              </button>
-            </div>
+  <div class="ai-circle-wrapper">
+    <!-- Три "волны" для многослойной пульсации -->
+    <span class="ai-ring"></span>
+    <span class="ai-ring"></span>
+    <span class="ai-ring"></span>
 
-            <button class="btn btn-outline-dark" onclick="document.getElementById('dash-file').click()">
-              <span class="bw-icon">❕</span> Расшифровать значки приборки
-            </button>
-            <input id="dash-file" type="file" accept="image/*" class="hidden" onchange="handleDashboardPhoto(event)" />
-          </div>
+    <button class="ai-circle" onclick="openAiChat()">
+      <span class="ai-circle-icon">⚙</span>
+      <span>ИИ-Сервис</span>
+    </button>
+  </div>
+
+  <button class="btn btn-outline-dark" onclick="document.getElementById('dash-file').click()">
+    <span class="bw-icon">❕</span> Расшифровать значки приборки
+  </button>
+  <input id="dash-file" type="file" accept="image/*" class="hidden" onchange="handleDashboardPhoto(event)" />
+</div>
 
           <div id="diagnost-chat" class="hidden">
             <div class="row-between mb-12">
-              <h3>ИИ-Автомеханик</h3>
+              <h3>ИИ-Сервис</h3>
               <button class="btn-link-inline" onclick="closeAiChat()">Назад</button>
             </div>
             <textarea id="ai-question" rows="3" placeholder="Опишите марку авто и что случилось..."></textarea>
@@ -638,7 +643,7 @@
         <!-- ТАРИФЫ -->
         <div id="ai-locked-area" class="hidden">
           <div class="card card-blue">
-            <h3 style="margin-top:0;">🔒 Доступ к ИИ-Автомеханику ограничен</h3>
+            <h3 style="margin-top:0;">🔒 Доступ к ИИ-Сервису ограничен</h3>
             <p style="font-size:14px; color:var(--muted); margin-bottom:14px;">
               Срок подписки или пробного периода истёк. Сервисная книжка и запись на СТО работают бесплатно, а для доступа к ИИ-диагностике выберите пакет:
             </p>
@@ -673,7 +678,6 @@
 
       <!-- ВКЛАДКА 2: ЗАЯВКИ И СТО -->
       <section id="tab-2" class="hidden">
-        <button class="btn btn-tonal mb-12" onclick="openShareModal()">📲 Поделиться приложением с другом</button>
 
         <div class="card">
           <div class="bold mb-8">Контакты автосервиса</div>
@@ -716,8 +720,10 @@
           <h3>Настройки профиля</h3>
         </div>
 
+        <button class="btn btn-tonal mb-12" onclick="openShareModal()">📲 Поделиться приложением</button>
+        
         <div class="card card-blue mb-12">
-          <div style="font-weight:700; margin-bottom:4px;">💎 Подписка на ИИ-Автомеханик</div>
+          <div style="font-weight:700; margin-bottom:4px;">💎 Подписка на ИИ-Сервис</div>
           <div id="sub-status-text" style="font-size:14px; margin-bottom:12px; color: var(--text-soft);">Проверка статуса...</div>
           <button class="btn btn-tonal" onclick="openSubscriptionScreen()">Продлить / выбрать тариф</button>
         </div>
@@ -730,7 +736,7 @@
 
         <div class="card">
           <input id="set-name" type="text" placeholder="Ваше имя" />
-          <input id="set-car" type="text" placeholder="Активное авто" />
+          <input id="set-car" type="text" placeholder="Марка Модель" />
           <input id="set-plate" type="text" placeholder="Госномер" />
           <input id="set-pass" type="text" placeholder="Кодовое слово" />
           <button class="btn" onclick="saveProfileSettings()">Сохранить профиль</button>

@@ -139,7 +139,13 @@ textarea { resize: vertical; min-height: 80px; }
 .link-green { color: var(--green); font-weight: 700; text-decoration: none; display: inline-block; }
 
 /* --- КНОПКА ИИ-МЕХАНИК --- */
-.ai-hero { display: flex; flex-direction: column; align-items: center; padding: 20px 0; }
+.ai-hero { 
+  display: flex; 
+  flex-direction: column; 
+  align-items: center; 
+  padding-top: 20px; /* Отступ сверху перед кнопкой ИИ */
+  padding-bottom: 0px; 
+}
 
 /* Контейнер для пульсации (чтобы ободок расходился наружу) */
 .ai-circle-wrapper {
@@ -147,7 +153,7 @@ textarea { resize: vertical; min-height: 80px; }
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 24px;
+  margin-bottom: 16px; /* Отступ между кнопкой ИИ и кнопкой "Расшифровать" */
 }
 
 /* Анимация пульсирующего черного ободка */
@@ -212,6 +218,8 @@ textarea { resize: vertical; min-height: 80px; }
   align-items: center;
   justify-content: center;
   gap: 8px;
+  margin-bottom: 0px; /* Убираем отступ снизу */
+  margin-top: 0px; /* Убираем возможный отступ сверху */
 }
 
 .btn-outline-dark:active {

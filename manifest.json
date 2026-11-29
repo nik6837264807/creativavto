@@ -1,18 +1,25 @@
 {
+  "id": "/creativavto/",
   "name": "CreativAvto — Сервисная книжка",
   "short_name": "CreativAvto",
-  "description": "Автосервис CreativAvto Тамбов: ИИ-диагност, запись на ремонт и сервисная книжка",
-  "start_url": "./",
+  "description": "Автосервис CreativAvto Тамбов: ИИ-диагност, запись на ремонт и электронная сервисная книжка",
+  "start_url": "./?source=pwa",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F4F6F9",
-  "theme_color": "#1565C0",
+  "display_override": ["standalone", "minimal-ui", "browser"],
   "orientation": "portrait",
+  "background_color": "#0b0c0e",
+  "theme_color": "#0b0c0e",
+  "lang": "ru",
+  "dir": "ltr",
+  "categories": ["auto", "utilities", "productivity"],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "./icon-180.png",
       "sizes": "180x180",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "./icon-512.png",
@@ -25,6 +32,29 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "ИИ-Механик",
+      "short_name": "Диагност",
+      "description": "Открыть ИИ-диагностику",
+      "url": "./?tab=0",
+      "icons": [{ "src": "./icon-180.png", "sizes": "180x180" }]
+    },
+    {
+      "name": "Сервисная книжка",
+      "short_name": "Журнал",
+      "description": "Журнал ТО и записи",
+      "url": "./?tab=1",
+      "icons": [{ "src": "./icon-180.png", "sizes": "180x180" }]
+    },
+    {
+      "name": "Мои заявки",
+      "short_name": "Заявки",
+      "description": "Заявки на ремонт и СТО",
+      "url": "./?tab=2",
+      "icons": [{ "src": "./icon-180.png", "sizes": "180x180" }]
     }
   ]
 }

@@ -1117,8 +1117,7 @@ async function shareBothLinks() {
 // 10. PUSH-УВЕДОМЛЕНИЯ
 // ==========================================
 
-const VAPID_PUBLIC_KEY =
-  "BMXC3T3ZuXjoqSH-2vTFnl5huR8fIPeXxWvtUQg7cbyMXNWJ75I2068C_NFiSoRC5QvA79SBkyFkHkl5yD_4ds8";
+const VAPID_PUBLIC_KEY = "BJ0jD8nkpFytm8fJexPJHb9IYvLzO--W0KkZv753ci6uXza880w_m5HQujvDCRauu-8FsQL2WUx3Gw2zy9_t2-I";
 
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);

@@ -5,19 +5,573 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="CreativAvto" />
+  <meta name="theme-color" content="#0b0c0e" />
   <link rel="apple-touch-icon" href="./icon-180.png" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./style.css" />
   <title>CreativAvto Тамбов</title>
+
+  <style>
+    /* ============================================================
+       CreativAvto — iPhone 17 Dark Design System
+       ============================================================ */
+    :root {
+      --bg-0: #0b0c0e;
+      --bg-1: #121316;
+      --bg-2: #1a1c20;
+      --bg-3: #232529;
+
+      --glass-1: rgba(28, 30, 35, 0.72);
+      --glass-2: rgba(38, 41, 47, 0.65);
+      --glass-3: rgba(48, 52, 60, 0.55);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --glass-border-strong: rgba(255, 255, 255, 0.14);
+
+      --text: #f2f3f5;
+      --text-soft: #c7cad1;
+      --muted: #8a8f99;
+      --muted-2: #5f636b;
+
+      --accent: #7fb3ff;
+      --accent-2: #4a90e2;
+      --accent-soft: rgba(127, 179, 255, 0.14);
+      --accent-glow: rgba(127, 179, 255, 0.35);
+
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.14);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.14);
+      --amber: #fbbf24;
+
+      /* Алиасы для обратной совместимости с app.js */
+      --primary: #7fb3ff;
+      --primary-light: rgba(127, 179, 255, 0.14);
+
+      --r-sm: 12px;
+      --r-md: 16px;
+      --r-lg: 22px;
+      --r-xl: 28px;
+      --r-pill: 999px;
+      --shadow-1: 0 1px 0 rgba(255,255,255,0.05) inset, 0 8px 24px rgba(0,0,0,0.4);
+      --shadow-2: 0 1px 0 rgba(255,255,255,0.06) inset, 0 20px 50px rgba(0,0,0,0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", Roboto, sans-serif;
+      outline: none;
+      letter-spacing: -0.01em;
+    }
+
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background: var(--bg-0);
+      background-image:
+        radial-gradient(1200px 600px at 15% -10%, rgba(127,179,255,0.10), transparent 60%),
+        radial-gradient(900px 500px at 110% 10%, rgba(74,90,120,0.10), transparent 55%),
+        radial-gradient(800px 600px at 50% 120%, rgba(255,255,255,0.03), transparent 60%),
+        linear-gradient(180deg, #0b0c0e 0%, #0e0f12 60%, #0b0c0e 100%);
+      min-height: 100vh;
+      padding-bottom: calc(96px + env(safe-area-inset-bottom));
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    h2, h3, h4 { margin: 0 0 10px 0; font-weight: 700; letter-spacing: -0.02em; }
+    h3 { font-size: 19px; }
+    h4 { font-size: 16px; color: var(--text-soft); }
+
+    .hidden { display: none !important; }
+    .mb-0 { margin-bottom: 0 !important; }
+    .mb-8 { margin-bottom: 8px; }
+    .mb-10 { margin-bottom: 10px; }
+    .mb-12 { margin-bottom: 12px; }
+    .mb-14 { margin-bottom: 14px; }
+    .mt-10 { margin-top: 10px; }
+    .mt-14 { margin-top: 14px; }
+    .mt-18 { margin-top: 18px; }
+    .ml-auto { margin-left: auto; }
+    .bold { font-weight: 700; }
+    .muted-text { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+    .pre-text { white-space: pre-line; line-height: 1.55; color: var(--text-soft); font-size: 14.5px; }
+
+    /* Авторизация */
+    .auth-container {
+      min-height: 100vh;
+      padding: calc(48px + env(safe-area-inset-top)) 22px 32px;
+      max-width: 440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+      background:
+        radial-gradient(600px 400px at 50% -10%, rgba(127,179,255,0.10), transparent 70%),
+        linear-gradient(180deg, #0b0c0e 0%, #101114 100%);
+    }
+    .auth-logo {
+      width: 92px; height: 92px;
+      border-radius: 24px;
+      margin: 0 auto 20px;
+      box-shadow:
+        0 1px 0 rgba(255,255,255,0.08) inset,
+        0 20px 50px rgba(0,0,0,0.6),
+        0 0 0 1px rgba(255,255,255,0.06);
+    }
+    .auth-container h2 {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 6px;
+      background: linear-gradient(180deg, #ffffff 0%, #a8aeb8 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Поля ввода */
+    input, textarea {
+      width: 100%;
+      padding: 16px 18px;
+      border: 1px solid var(--glass-border);
+      border-radius: var(--r-md);
+      font-size: 16px;
+      color: var(--text);
+      background: var(--glass-2);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      margin-bottom: 12px;
+      transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+      -webkit-appearance: none;
+      appearance: none;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+    }
+    input::placeholder, textarea::placeholder { color: var(--muted-2); }
+    input:focus, textarea:focus {
+      border-color: var(--accent);
+      background: var(--glass-3);
+      box-shadow:
+        0 0 0 3px rgba(127,179,255,0.16),
+        inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+    textarea { resize: vertical; min-height: 92px; }
+
+    /* Кнопки */
+    .btn {
+      width: 100%;
+      padding: 17px 20px;
+      border: none;
+      border-radius: var(--r-md);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(180deg, #3b7fdc 0%, #2c63b8 100%);
+      box-shadow:
+        0 1px 0 rgba(255,255,255,0.18) inset,
+        0 8px 24px rgba(59,127,220,0.35),
+        0 0 0 1px rgba(59,127,220,0.5);
+      transition: transform 0.12s ease, box-shadow 0.2s, opacity 0.2s;
+      -webkit-appearance: none;
+    }
+    .btn:active {
+      transform: scale(0.975);
+      box-shadow:
+        0 1px 0 rgba(255,255,255,0.12) inset,
+        0 4px 14px rgba(59,127,220,0.3);
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .btn-auto { width: auto; padding: 14px 20px; white-space: nowrap; margin-bottom: 0; }
+
+    .btn-tonal {
+      background: var(--glass-3);
+      color: var(--text);
+      box-shadow:
+        0 1px 0 rgba(255,255,255,0.06) inset,
+        0 4px 14px rgba(0,0,0,0.3),
+        0 0 0 1px var(--glass-border);
+      border: 1px solid var(--glass-border);
+    }
+    .btn-tonal:active { background: var(--glass-2); }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--red);
+      border: 1.5px solid rgba(248,113,113,0.4);
+      box-shadow: none;
+    }
+    .btn-danger:active { background: var(--red-soft); }
+
+    .btn-link {
+      background: none; border: none;
+      color: var(--accent);
+      font-size: 14px; font-weight: 600;
+      margin-top: 14px; cursor: pointer; padding: 12px;
+    }
+    .btn-link-inline {
+      background: none; border: none;
+      color: var(--accent);
+      font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+
+    .btn-outline-dark {
+      background: var(--glass-2);
+      color: var(--text);
+      border: 1px solid var(--glass-border-strong);
+      box-shadow: var(--shadow-1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-weight: 600;
+    }
+    .btn-outline-dark:active {
+      background: var(--glass-3);
+      transform: scale(0.98);
+    }
+
+    .bw-icon { font-size: 18px; color: var(--amber); }
+
+    .link-primary {
+      color: var(--accent);
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .link-green {
+      color: var(--green);
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    /* Шапка */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      padding: calc(14px + env(safe-area-inset-top)) 18px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--glass-1);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      backdrop-filter: blur(24px) saturate(160%);
+      border-bottom: 1px solid var(--glass-border);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    .header-left { cursor: pointer; }
+    .header-title {
+      font-weight: 800;
+      font-size: 19px;
+      letter-spacing: -0.03em;
+      background: linear-gradient(180deg, #ffffff 0%, #b7bcc6 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .car-selector {
+      font-size: 12.5px;
+      color: var(--accent);
+      font-weight: 600;
+      margin-top: 5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: var(--r-pill);
+      background: var(--accent-soft);
+      border: 1px solid rgba(127,179,255,0.18);
+    }
+    .icon-btn {
+      background: var(--glass-2);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--r-sm);
+      font-size: 18px;
+      color: var(--text);
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.2s;
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+    .icon-btn:active { transform: scale(0.9); background: var(--glass-3); }
+
+    /* Контент */
+    main {
+      padding: 18px 16px;
+      max-width: 600px;
+      margin: 0 auto;
+      min-height: calc(100vh - 160px);
+      animation: pageIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes pageIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Карточки */
+    .card {
+      background: var(--glass-2);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      backdrop-filter: blur(20px) saturate(150%);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--r-lg);
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-1);
+      transition: transform 0.18s, border-color 0.2s;
+    }
+    .card-green {
+      background: linear-gradient(180deg, rgba(74,222,128,0.10), rgba(74,222,128,0.04));
+      border-color: rgba(74,222,128,0.22);
+    }
+    .card-blue {
+      background: linear-gradient(180deg, rgba(127,179,255,0.10), rgba(127,179,255,0.03));
+      border-color: rgba(127,179,255,0.22);
+    }
+    .card-red {
+      background: linear-gradient(180deg, rgba(248,113,113,0.10), rgba(248,113,113,0.04));
+      border-color: rgba(248,113,113,0.22);
+    }
+
+    /* Кнопка ИИ-Механик */
+    .ai-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 32px;
+      padding-bottom: 0;
+    }
+    .ai-circle-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 56px;
+    }
+    .ai-circle-wrapper::before,
+    .ai-circle-wrapper::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(127,179,255,0.22) 0%, transparent 70%);
+      animation: pulse-soft 3s ease-out infinite;
+      pointer-events: none;
+    }
+    .ai-circle-wrapper::after { animation-delay: 1.5s; }
+    @keyframes pulse-soft {
+      0%   { transform: scale(0.92); opacity: 0.9; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+    .ai-circle {
+      width: 190px;
+      height: 190px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 25%, #2c3036 0%, #1a1c20 55%, #0f1013 100%);
+      color: var(--text);
+      border: 1px solid var(--glass-border-strong);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      position: relative;
+      z-index: 2;
+      box-shadow:
+        0 1px 0 rgba(255,255,255,0.10) inset,
+        0 0 0 1px rgba(0,0,0,0.5),
+        0 24px 60px rgba(0,0,0,0.6),
+        0 0 60px rgba(127,179,255,0.12);
+      transition: transform 0.18s, box-shadow 0.25s;
+    }
+    .ai-circle:active {
+      transform: scale(0.96);
+      box-shadow:
+        0 1px 0 rgba(255,255,255,0.08) inset,
+        0 0 0 1px rgba(0,0,0,0.5),
+        0 12px 30px rgba(0,0,0,0.5),
+        0 0 40px rgba(127,179,255,0.18);
+    }
+    .ai-circle-icon {
+      display: block;
+      font-size: 56px;
+      margin-bottom: 10px;
+      color: var(--accent);
+      text-shadow: 0 0 24px rgba(127,179,255,0.5);
+    }
+
+    /* Сетка */
+    .row-gap { display: flex; gap: 12px; align-items: center; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; }
+
+    .chips { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .chip {
+      padding: 9px 16px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--glass-border);
+      background: var(--glass-2);
+      color: var(--text-soft);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .chip.active {
+      background: var(--accent);
+      color: #0b0c0e;
+      border-color: var(--accent);
+      font-weight: 700;
+      box-shadow: 0 6px 20px rgba(127,179,255,0.35);
+    }
+
+    .divider {
+      border: 0;
+      border-top: 1px solid var(--glass-border);
+      margin: 18px 0;
+    }
+
+    /* iOS баннер */
+    .ios-banner {
+      background: linear-gradient(180deg, rgba(251,191,36,0.12), rgba(251,191,36,0.04));
+      border: 1px solid rgba(251,191,36,0.25);
+      border-radius: var(--r-md);
+      padding: 16px;
+      font-size: 13px;
+      color: #fde68a;
+      margin-bottom: 16px;
+      line-height: 1.5;
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+    }
+
+    /* Нижнее меню */
+    nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 30;
+      display: flex;
+      padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+      gap: 6px;
+      background: linear-gradient(180deg, rgba(11,12,14,0) 0%, rgba(11,12,14,0.6) 30%, rgba(11,12,14,0.95) 100%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      backdrop-filter: blur(24px) saturate(160%);
+      border-top: 1px solid var(--glass-border);
+    }
+    .nav-item {
+      flex: 1;
+      padding: 10px 4px;
+      text-align: center;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      border-radius: var(--r-md);
+      transition: all 0.2s;
+    }
+    .nav-item div {
+      font-size: 22px;
+      margin-bottom: 3px;
+      transition: transform 0.2s;
+    }
+    .nav-item.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .nav-item.active div { transform: translateY(-1px) scale(1.08); }
+    .nav-item:active { transform: scale(0.94); }
+
+    /* Модалки */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      z-index: 60;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      animation: fadeIn 0.25s ease-out;
+    }
+    .modal-sheet {
+      width: 100%;
+      max-width: 600px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, #1a1c20 0%, #121316 100%);
+      border: 1px solid var(--glass-border);
+      border-bottom: none;
+      border-radius: var(--r-xl) var(--r-xl) 0 0;
+      box-shadow: 0 -20px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.06);
+      animation: slideUp 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+      overscroll-behavior: contain;
+    }
+    .modal-sheet::before {
+      content: '';
+      display: block;
+      width: 42px; height: 4px;
+      margin: -8px auto 16px;
+      border-radius: 2px;
+      background: rgba(255,255,255,0.18);
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    /* Кастомный чекбокс */
+    #custom-checkbox {
+      width: 24px;
+      height: 24px;
+      border: 1.5px solid var(--accent);
+      border-radius: 7px;
+      background: var(--glass-2);
+      transition: background 0.2s, border-color 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Прочее */
+    #ai-answer-box {
+      background: var(--glass-1);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--r-lg);
+      padding: 18px;
+    }
+    #records-list .card b { font-size: 14.5px; }
+    #appointments-list .card b { font-size: 14.5px; }
+    #messages-list .card { border-left: 3px solid var(--accent); }
+    section { animation: pageIn 0.3s cubic-bezier(0.16,1,0.3,1); }
+  </style>
 </head>
+
 <body>
 
-  <!-- ЭКРАН АВТОРИЗАЦИИ И РЕГИСТРАЦИИ -->
+  <!-- ЭКРАН АВТОРИЗАЦИИ -->
   <div id="auth-screen" class="auth-container">
     <img src="./icon-180.png" alt="CreativAvto" class="auth-logo" />
-    <h2>CreativAvto Тамбов</h2>
+    <h2>CreativAvto</h2>
     <p id="auth-subtitle" class="muted-text">Регистрация автовладельца</p>
 
     <div id="reg-fields">
@@ -30,14 +584,14 @@
     <button id="auth-submit-btn" class="btn" onclick="handleAuth()">Создать сервисную книжку</button>
     <button id="auth-toggle-btn" class="btn-link" onclick="toggleAuthMode()">Уже есть аккаунт / сменил телефон? Войти</button>
 
-    <div style="margin-top: 30px; font-size: 12px;">
-      <a href="./offer.html" target="_blank" style="color: var(--muted); text-decoration: underline;">Пользовательское соглашение, тарифы и реквизиты</a>
+    <div style="margin-top: 24px; font-size: 12px;">
+      <a href="./offer.html" target="_blank" style="color: var(--muted); text-decoration: underline; text-underline-offset: 3px;">Пользовательское соглашение, тарифы и реквизиты</a>
     </div>
   </div>
 
-  <!-- ОСНОВНОЙ ИНТЕРФЕЙС ПРИЛОЖЕНИЯ -->
+  <!-- ОСНОВНОЙ ИНТЕРФЕЙС -->
   <div id="app-shell" class="hidden">
-        <header>
+    <header>
       <div class="header-left" onclick="openGarageModal()">
         <div class="header-title">CreativAvto</div>
         <div id="header-car" class="car-selector">🚗 Выбрать авто ▼</div>
@@ -47,32 +601,28 @@
 
     <main>
       <div id="ios-install-hint" class="ios-banner hidden">
-        📲 <b>Установите как приложение на iPhone:</b> нажмите внизу Safari <b>«Поделиться»</b> (квадрат со стрелкой вверх) → <b>«На экран „Домой“»</b>.
+        📲 <b>Установите на iPhone:</b> Safari → <b>«Поделиться»</b> → <b>«На экран „Домой“»</b>.
       </div>
 
       <!-- ВКЛАДКА 0: ДИАГНОСТ -->
       <section id="tab-0">
         <div id="ai-unlocked-area">
-          <!-- Уменьшили padding-bottom до 0, чтобы блок тарифов поднялся выше -->
-          <div id="diagnost-home" class="ai-hero" style="padding-top: 30px; padding-bottom: 0;">
-            
-            <!-- Обертка с БОЛЬШИМ отступом снизу (между кнопками) -->
-            <div class="ai-circle-wrapper" style="margin-bottom: 60px;"> 
+          <div id="diagnost-home" class="ai-hero">
+            <div class="ai-circle-wrapper">
               <button class="ai-circle" onclick="openAiChat()">
                 <span class="ai-circle-icon">⚙</span>
                 <span>ИИ-Механик</span>
               </button>
             </div>
-            
-            <!-- Кнопка Расшифровать с НУЛЕВЫМ отступом снизу -->
-            <button class="btn btn-outline-dark" onclick="document.getElementById('dash-file').click()" style="margin-bottom: 0; margin-top: 0;">
-              <span class="bw-icon">❕</span> Расшифровать значки на приборке
+
+            <button class="btn btn-outline-dark" onclick="document.getElementById('dash-file').click()">
+              <span class="bw-icon">❕</span> Расшифровать значки приборки
             </button>
             <input id="dash-file" type="file" accept="image/*" class="hidden" onchange="handleDashboardPhoto(event)" />
           </div>
 
           <div id="diagnost-chat" class="hidden">
-            <div class="row-between">
+            <div class="row-between mb-12">
               <h3>ИИ-Автомеханик</h3>
               <button class="btn-link-inline" onclick="closeAiChat()">Назад</button>
             </div>
@@ -85,22 +635,21 @@
           </div>
         </div>
 
-        <!-- Блок с тарифами. Добавили отрицательный margin-top, чтобы подтянуть его вверх -->
-        <div id="ai-locked-area" class="hidden" style="margin-top: -15px;">
+        <!-- ТАРИФЫ -->
+        <div id="ai-locked-area" class="hidden">
           <div class="card card-blue">
             <h3 style="margin-top:0;">🔒 Доступ к ИИ-Автомеханику ограничен</h3>
-            <p style="font-size:14px; color:var(--muted); margin-bottom:12px;">
-              Срок вашей подписки или пробного периода истёк. Сервисная книжка и запись на СТО работают бесплатно, а для доступа к ИИ-диагностике выберите пакет:
+            <p style="font-size:14px; color:var(--muted); margin-bottom:14px;">
+              Срок подписки или пробного периода истёк. Сервисная книжка и запись на СТО работают бесплатно, а для доступа к ИИ-диагностике выберите пакет:
             </p>
             <div id="plans-list"></div>
 
-            <!-- КАСТОМНАЯ ГАЛОЧКА -->
-            <div id="agree-container" style="display:flex; align-items:flex-start; gap:10px; margin:12px 0; cursor:pointer;" onclick="toggleTermsCheckbox()">
-              <div id="custom-checkbox" style="width:24px; height:24px; border:2px solid var(--primary); border-radius:6px; display:flex; align-items:center; justify-content:center; flex-shrink:0; background:#fff;">
-                <span id="checkmark" style="color:var(--primary); font-weight:bold; font-size:18px; display:none;">✓</span>
+            <div id="agree-container" style="display:flex; align-items:flex-start; gap:12px; margin:16px 0; cursor:pointer;" onclick="toggleTermsCheckbox()">
+              <div id="custom-checkbox">
+                <span id="checkmark" style="color:#fff; font-weight:bold; font-size:16px; display:none;">✓</span>
               </div>
-              <div style="font-size:13px; line-height:1.4; user-select:none;">
-                Я принимаю <a href="./offer.html" target="_blank" style="color:var(--primary); font-weight:600; text-decoration:underline;" onclick="event.stopPropagation();">условия пользовательского соглашения</a> и уведомлён(а), что стоимость подписки на будущие периоды может быть увеличена.
+              <div style="font-size:13px; line-height:1.5; color: var(--text-soft); user-select:none;">
+                Я принимаю <a href="./offer.html" target="_blank" style="color:var(--accent); font-weight:600; text-decoration:underline;" onclick="event.stopPropagation();">условия пользовательского соглашения</a> и уведомлён(а), что стоимость подписки на будущие периоды может быть увеличена.
               </div>
             </div>
             <input type="checkbox" id="agree-terms-cb" style="display:none;" />
@@ -152,7 +701,9 @@
         </div>
         <div id="push-enable-card" class="card card-blue mb-12">
           <div style="font-weight:700; margin-bottom:6px;">📲 Push-уведомления на экран</div>
-          <div style="font-size:13px; color:var(--muted); margin-bottom:10px;">Получайте сообщения от мастера и напоминания о записи прямо на экран блокировки.</div>
+          <div style="font-size:13px; color:var(--muted); margin-bottom:12px;">
+            Получайте сообщения от мастера и напоминания о записи прямо на экран блокировки.
+          </div>
           <button id="push-enable-btn" class="btn" onclick="enableIosPush()">Включить уведомления</button>
         </div>
         <div id="messages-list"></div>
@@ -167,14 +718,14 @@
 
         <div class="card card-blue mb-12">
           <div style="font-weight:700; margin-bottom:4px;">💎 Подписка на ИИ-Автомеханик</div>
-          <div id="sub-status-text" style="font-size:14px; margin-bottom:10px;">Проверка статуса...</div>
+          <div id="sub-status-text" style="font-size:14px; margin-bottom:12px; color: var(--text-soft);">Проверка статуса...</div>
           <button class="btn btn-tonal" onclick="openSubscriptionScreen()">Продлить / выбрать тариф</button>
         </div>
 
         <div class="card mb-12">
-          <div style="font-weight:700; margin-bottom:8px;">📄 Документы и выгрузка</div>
+          <div style="font-weight:700; margin-bottom:10px;">📄 Документы и выгрузка</div>
           <button class="btn btn-tonal mb-8" onclick="exportServiceBookPdf()">📥 Скачать сервисную книжку в PDF</button>
-          <a href="./offer.html" target="_blank" class="link-primary" style="display:block; text-align:center; font-size:14px; margin-top:6px;">Тарифы, пользовательское соглашение и реквизиты</a>
+          <a href="./offer.html" target="_blank" class="link-primary" style="display:block; text-align:center; font-size:14px; margin-top:8px;">Тарифы, пользовательское соглашение и реквизиты</a>
         </div>
 
         <div class="card">
@@ -188,10 +739,10 @@
       </section>
     </main>
 
-  <nav id="bottom-nav">
+    <nav id="bottom-nav">
       <button class="nav-item active" onclick="switchTab(0)"><div>🔧</div>Диагност</button>
-      <button class="nav-item" onclick="switchTab(1)"><div>📋</div>Журнал ТО</button>
-      <button class="nav-item" onclick="switchTab(2)"><div>📅</div>Заявки и СТО</button>
+      <button class="nav-item" onclick="switchTab(1)"><div>📋</div>Журнал</button>
+      <button class="nav-item" onclick="switchTab(2)"><div>📅</div>Заявки</button>
       <button class="nav-item" onclick="switchTab(3)"><div>🔔</div>Уведомления</button>
     </nav>
   </div>
@@ -211,35 +762,35 @@
     </div>
   </div>
 
-  <!-- МОДАЛЬНОЕ ОКНО: ПОДЕЛИТЬСЯ ПРИЛОЖЕНИЕМ -->
+  <!-- МОДАЛЬНОЕ ОКНО: ПОДЕЛИТЬСЯ -->
   <div id="share-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeShareModal()">
     <div class="modal-sheet" style="text-align:center;">
       <div class="row-between mb-12">
         <h3>Поделиться CreativAvto</h3>
         <button class="icon-btn" onclick="closeShareModal()">✕</button>
       </div>
-      <div class="muted-text" style="margin-bottom:14px; font-size:14px;">Покажите нужный QR-код другу:</div>
-      <div class="row-gap" style="justify-content:space-around; margin-bottom:16px;">
+      <div class="muted-text" style="margin-bottom:16px; font-size:14px;">Покажите QR-код другу:</div>
+      <div class="row-gap" style="justify-content:space-around; margin-bottom:18px;">
         <div>
-          <div style="font-weight:700; color:var(--green); margin-bottom:6px;">Android</div>
-          <img id="qr-android-img" alt="QR Android" style="width:140px; height:140px; border-radius:10px; border:1px solid var(--border);" />
+          <div style="font-weight:700; color:var(--green); margin-bottom:8px; font-size:13px;">Android</div>
+          <img id="qr-android-img" alt="QR Android" style="width:140px; height:140px; border-radius:14px; border:1px solid var(--glass-border);" />
         </div>
         <div>
-          <div style="font-weight:700; color:var(--primary); margin-bottom:6px;">iPhone</div>
-          <img id="qr-iphone-img" alt="QR iPhone" style="width:140px; height:140px; border-radius:10px; border:1px solid var(--border);" />
+          <div style="font-weight:700; color:var(--accent); margin-bottom:8px; font-size:13px;">iPhone</div>
+          <img id="qr-iphone-img" alt="QR iPhone" style="width:140px; height:140px; border-radius:14px; border:1px solid var(--glass-border);" />
         </div>
       </div>
       <button class="btn" onclick="shareBothLinks()">📤 Отправить ссылку</button>
     </div>
   </div>
 
-  <!-- ПОДВАЛ САЙТА -->
-  <footer style="text-align: center; padding: 20px 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); margin-top: 40px;">
+  <!-- ПОДВАЛ -->
+  <footer style="text-align: center; padding: 24px 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--glass-border); margin-top: 40px;">
     <div style="margin-bottom: 8px;">© CreativAvto Тамбов. Плательщик НПД.</div>
-    <a href="./offer.html" target="_blank" style="color: var(--primary); text-decoration: underline;">Пользовательское соглашение, тарифы и реквизиты</a>
+    <a href="./offer.html" target="_blank" style="color: var(--accent); text-decoration: underline; text-underline-offset: 3px;">Пользовательское соглашение, тарифы и реквизиты</a>
   </footer>
 
-  <!-- ПОДКЛЮЧАЕМ FIREBASE SDK -->
+  <!-- FIREBASE SDK -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
@@ -258,12 +809,10 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    // Делаем доступными глобально для app.js
     window._fb = { auth, db, signInAnonymously, onAuthStateChanged, collection, query, where, getDocs, addDoc, setDoc, doc, updateDoc, deleteDoc, getDoc };
-    
-    // Запускаем app.js после инициализации (ВЕРСИЯ ОБНОВЛЕНА ДО 46)
+
     const script = document.createElement('script');
-    script.src = './app.js?v=46';
+    script.src = './app.js?v=47';
     document.body.appendChild(script);
   </script>
 </body>

@@ -59,15 +59,14 @@
             <!-- Обертка с БОЛЬШИМ отступом снизу (между кнопками) -->
             <div class="ai-circle-wrapper" style="margin-bottom: 60px;"> 
               <button class="ai-circle" onclick="openAiChat()">
-  <svg class="pulse-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
-  </svg>
-  <span>ИИ-Механик</span>
-</button>
+                <span class="ai-circle-icon">⚙</span>
+                <span>ИИ-Механик</span>
+              </button>
+            </div>
             
             <!-- Кнопка Расшифровать с НУЛЕВЫМ отступом снизу -->
             <button class="btn btn-outline-dark" onclick="document.getElementById('dash-file').click()" style="margin-bottom: 0; margin-top: 0;">
-              <span class="bw-icon">⚠︎</span> Расшифровать значки на приборке
+              <span class="bw-icon">❕</span> Расшифровать значки на приборке
             </button>
             <input id="dash-file" type="file" accept="image/*" class="hidden" onchange="handleDashboardPhoto(event)" />
           </div>
@@ -87,7 +86,7 @@
         </div>
 
         <!-- Блок с тарифами. Добавили отрицательный margin-top, чтобы подтянуть его вверх -->
-        <div id="ai-locked-area" class="hidden" style="margin-top: -50px;">
+        <div id="ai-locked-area" class="hidden" style="margin-top: -15px;">
           <div class="card card-blue">
             <h3 style="margin-top:0;">🔒 Доступ к ИИ-Автомеханику ограничен</h3>
             <p style="font-size:14px; color:var(--muted); margin-bottom:12px;">
@@ -264,7 +263,7 @@
     
     // Запускаем app.js после инициализации (ВЕРСИЯ ОБНОВЛЕНА ДО 46)
     const script = document.createElement('script');
-    script.src = './app.js?v=51';
+    script.src = './app.js?v=46';
     document.body.appendChild(script);
   </script>
 </body>

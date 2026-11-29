@@ -344,39 +344,60 @@
       border-color: rgba(248,113,113,0.22);
     }
 
-    /* Кнопка ИИ-Механик */
+    /* ============================================================
+       КНОПКА ИИ-СЕРВИС — многослойная пульсация
+       ============================================================ */
     .ai-hero {
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding-top: 32px;
+      padding-top: 40px;
       padding-bottom: 0;
     }
+
     .ai-circle-wrapper {
       position: relative;
+      width: 200px;
+      height: 200px;
       display: flex;
       align-items: center;
       justify-content: center;
       margin-bottom: 56px;
     }
-    .ai-circle-wrapper::before,
-    .ai-circle-wrapper::after {
-      content: '';
+
+    .ai-ring {
       position: absolute;
-      inset: -6px;
+      inset: 0;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(127,179,255,0.22) 0%, transparent 70%);
-      animation: pulse-soft 3s ease-out infinite;
+      border: 2px solid rgba(127, 179, 255, 0.55);
+      background: radial-gradient(circle, rgba(127, 179, 255, 0.16) 0%, transparent 70%);
+      animation: ai-ring-pulse 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
       pointer-events: none;
     }
-    .ai-circle-wrapper::after { animation-delay: 1.5s; }
-    @keyframes pulse-soft {
-      0%   { transform: scale(0.92); opacity: 0.9; }
-      100% { transform: scale(1.45); opacity: 0; }
+
+    .ai-ring:nth-child(1) { animation-delay: 0s; }
+    .ai-ring:nth-child(2) { animation-delay: 1.2s; }
+    .ai-ring:nth-child(3) { animation-delay: 2.4s; }
+
+    @keyframes ai-ring-pulse {
+      0% {
+        transform: scale(0.85);
+        opacity: 0.9;
+      }
+      60% {
+        opacity: 0.35;
+      }
+      100% {
+        transform: scale(1.65);
+        opacity: 0;
+      }
     }
+
     .ai-circle {
-      width: 190px;
-      height: 190px;
+      position: relative;
+      z-index: 2;
+      width: 180px;
+      height: 180px;
       border-radius: 50%;
       background: radial-gradient(circle at 30% 25%, #2c3036 0%, #1a1c20 55%, #0f1013 100%);
       color: var(--text);
@@ -389,29 +410,43 @@
       font-weight: 700;
       letter-spacing: -0.01em;
       cursor: pointer;
-      position: relative;
-      z-index: 2;
       box-shadow:
         0 1px 0 rgba(255,255,255,0.10) inset,
         0 0 0 1px rgba(0,0,0,0.5),
         0 24px 60px rgba(0,0,0,0.6),
-        0 0 60px rgba(127,179,255,0.12);
+        0 0 60px rgba(127,179,255,0.18);
       transition: transform 0.18s, box-shadow 0.25s;
+      animation: ai-circle-breathe 4s ease-in-out infinite;
     }
+
+    @keyframes ai-circle-breathe {
+      0%, 100% {
+        box-shadow:
+          0 1px 0 rgba(255,255,255,0.10) inset,
+          0 0 0 1px rgba(0,0,0,0.5),
+          0 24px 60px rgba(0,0,0,0.6),
+          0 0 40px rgba(127,179,255,0.16);
+      }
+      50% {
+        box-shadow:
+          0 1px 0 rgba(255,255,255,0.12) inset,
+          0 0 0 1px rgba(0,0,0,0.5),
+          0 24px 60px rgba(0,0,0,0.6),
+          0 0 90px rgba(127,179,255,0.38);
+      }
+    }
+
     .ai-circle:active {
       transform: scale(0.96);
-      box-shadow:
-        0 1px 0 rgba(255,255,255,0.08) inset,
-        0 0 0 1px rgba(0,0,0,0.5),
-        0 12px 30px rgba(0,0,0,0.5),
-        0 0 40px rgba(127,179,255,0.18);
+      animation-play-state: paused;
     }
+
     .ai-circle-icon {
       display: block;
-      font-size: 56px;
+      font-size: 54px;
       margin-bottom: 10px;
       color: var(--accent);
-      text-shadow: 0 0 24px rgba(127,179,255,0.5);
+      text-shadow: 0 0 24px rgba(127,179,255,0.65);
     }
 
     /* Сетка */
@@ -608,23 +643,23 @@
       <section id="tab-0">
         <div id="ai-unlocked-area">
           <div id="diagnost-home" class="ai-hero">
-  <div class="ai-circle-wrapper">
-    <!-- Три "волны" для многослойной пульсации -->
-    <span class="ai-ring"></span>
-    <span class="ai-ring"></span>
-    <span class="ai-ring"></span>
+            <div class="ai-circle-wrapper">
+              <!-- Три "волны" для многослойной пульсации -->
+              <span class="ai-ring"></span>
+              <span class="ai-ring"></span>
+              <span class="ai-ring"></span>
 
-    <button class="ai-circle" onclick="openAiChat()">
-      <span class="ai-circle-icon">⚙</span>
-      <span>ИИ-Сервис</span>
-    </button>
-  </div>
+              <button class="ai-circle" onclick="openAiChat()">
+                <span class="ai-circle-icon">⚙</span>
+                <span>ИИ-Сервис</span>
+              </button>
+            </div>
 
-  <button class="btn btn-outline-dark" onclick="document.getElementById('dash-file').click()">
-    <span class="bw-icon">❕</span> Расшифровать значки приборки
-  </button>
-  <input id="dash-file" type="file" accept="image/*" class="hidden" onchange="handleDashboardPhoto(event)" />
-</div>
+            <button class="btn btn-outline-dark" onclick="document.getElementById('dash-file').click()">
+              <span class="bw-icon">❕</span> Расшифровать значки приборки
+            </button>
+            <input id="dash-file" type="file" accept="image/*" class="hidden" onchange="handleDashboardPhoto(event)" />
+          </div>
 
           <div id="diagnost-chat" class="hidden">
             <div class="row-between mb-12">
@@ -678,6 +713,7 @@
 
       <!-- ВКЛАДКА 2: ЗАЯВКИ И СТО -->
       <section id="tab-2" class="hidden">
+        <!-- Кнопка "Поделиться" удалена отсюда и перенесена в Настройки -->
 
         <div class="card">
           <div class="bold mb-8">Контакты автосервиса</div>
@@ -720,6 +756,7 @@
           <h3>Настройки профиля</h3>
         </div>
 
+        <!-- Кнопка "Поделиться" перенесена сюда -->
         <button class="btn btn-tonal mb-12" onclick="openShareModal()">📲 Поделиться приложением</button>
         
         <div class="card card-blue mb-12">

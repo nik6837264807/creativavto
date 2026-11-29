@@ -314,35 +314,3 @@ nav {
 #ai-locked-area .card {
   padding-top: 12px;
 }
-/* --- ИКОНКА ПУЛЬСА --- */
-.pulse-icon {
-  width: 52px;
-  height: 52px;
-  stroke: #000; /* Черный цвет линии */
-  margin-bottom: 10px;
-  /* Анимация: рисование линии */
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-  animation: draw-pulse 2s linear infinite;
-}
-
-/* Ключевые кадры для анимации пульса */
-@keyframes draw-pulse {
-  0% {
-    stroke-dashoffset: 100;
-    opacity: 0.5;
-  }
-  50% {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-  100% {
-    stroke-dashoffset: -100;
-    opacity: 0.5;
-  }
-}
-
-/* Убираем старый стиль для эмодзи, если он мешает */
-.ai-circle-icon {
-  display: none;
-}

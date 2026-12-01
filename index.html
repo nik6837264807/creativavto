@@ -616,9 +616,9 @@
   <div id="app-shell" class="hidden">
     <header>
       <div class="header-left" onclick="openGarageModal()">
-        <div class="header-title">CreativAvto</div>
-        <div id="header-car" class="car-selector">🚗 Выбрать авто ▼</div>
-      </div>
+  <div class="header-title">CreativAvto</div>
+  <div class="car-selector" id="header-car">🚗 Загрузка... ▼</div>
+</div>
       <button class="icon-btn" onclick="openSettings()" aria-label="Настройки">⚙️</button>
     </header>
 
@@ -761,9 +761,7 @@
 
         <div class="card">
           <input id="set-name" type="text" placeholder="Ваше имя" />
-          <input id="set-car" type="text" placeholder="Марка Модель" />
-          <input id="set-plate" type="text" placeholder="Госномер" />
-          <input id="set-pass" type="text" placeholder="Кодовое слово" />
+          <input id="set-pass" type="text" placeholder="Пароль" />
           <button class="btn" onclick="saveProfileSettings()">Сохранить профиль</button>
         </div>
         <button class="btn btn-danger" onclick="logout()">Выйти из аккаунта</button>
@@ -792,6 +790,32 @@
       <button class="btn" onclick="addCarToGarage()">Добавить машину</button>
     </div>
   </div>
+
+  <!-- Модалка: настройки конкретного авто -->
+<div id="car-settings-modal" class="modal-backdrop hidden" onclick="if(event.target===this)closeCarSettingsModal()">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <h3 style="margin-bottom:14px;">⚙️ Данные автомобиля</h3>
+    <p class="muted-text">Эти данные используются ИИ для точного расчёта стоимости ремонта.</p>
+
+    <label class="mb-8 bold" style="display:block;">Марка и модель *</label>
+    <input id="cs-model" placeholder="Например: Lada Vesta" />
+
+    <label class="mb-8 bold" style="display:block;">VIN (17 символов) *</label>
+    <input id="cs-vin" placeholder="XTA219050M0123456" maxlength="17" />
+
+    <label class="mb-8 bold" style="display:block;">Год выпуска *</label>
+    <input id="cs-year" placeholder="2019" inputmode="numeric" maxlength="4" />
+
+    <label class="mb-8 bold" style="display:block;">Госномер</label>
+    <input id="cs-plate" placeholder="А123ВС68" />
+
+    <label class="mb-8 bold" style="display:block;">Объём двигателя, л *</label>
+    <input id="cs-engine" placeholder="1.6" inputmode="decimal" />
+
+    <button class="btn mt-14" onclick="saveCarSettings()">💾 Сохранить</button>
+    <button class="btn btn-tonal mt-10" onclick="closeCarSettingsModal()">Отмена</button>
+  </div>
+</div>
 
   <!-- МОДАЛЬНОЕ ОКНО: ПОДЕЛИТЬСЯ -->
   <div id="share-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeShareModal()">

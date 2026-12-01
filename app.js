@@ -144,13 +144,16 @@ async function handleAuth() {
       const cars = carsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
       const firstCar = cars.length > 0 ? cars[0] : null;
 
-      saveSession({
+            saveSession({
         clientId: foundId,
         name: found.name,
         phone: found.phone,
         activeCarId: firstCar ? firstCar.id : "",
         carModel: firstCar ? firstCar.car_model : found.car_model,
         carPlate: firstCar ? firstCar.car_plate : found.car_plate,
+        carVin: firstCar ? (firstCar.vin || "") : "",
+        carYear: firstCar ? (firstCar.year || "") : "",
+        carEngine: firstCar ? (firstCar.engine_volume || "") : "",
         subscriptionUntil: found.subscription_until || null,
       });
       initApp();
@@ -190,20 +193,26 @@ async function handleAuth() {
         trial_granted_days: 0,
       });
 
-      const carRef = await window._fb.addDoc(window._fb.collection(db, "cars"), {
+            const carRef = await window._fb.addDoc(window._fb.collection(db, "cars"), {
         client_id: uid,
         car_model: carModel,
         car_plate: carPlate,
         current_mileage: 0,
+        vin: "",
+        year: "",
+        engine_volume: "",
       });
 
-      saveSession({
+            saveSession({
         clientId: uid,
         name: name,
         phone: phone,
         activeCarId: carRef.id,
         carModel,
         carPlate,
+        carVin: "",
+        carYear: "",
+        carEngine: "",
         subscriptionUntil: null,
       });
       initApp();
@@ -604,6 +613,9 @@ function selectCar(car) {
     activeCarId: car.id,
     carModel: car.car_model,
     carPlate: car.car_plate,
+    carVin: car.vin || "",
+    carYear: car.year || "",
+    carEngine: car.engine_volume || "",
   });
   closeGarageModal();
   loadServiceBook();
@@ -616,22 +628,28 @@ async function addCarToGarage() {
   if (!model) return;
 
   try {
-    const carRef = await window._fb.addDoc(
+        const carRef = await window._fb.addDoc(
       window._fb.collection(window._fb.db, "cars"),
       {
         client_id: state.clientId,
         car_model: model,
         car_plate: plate,
         current_mileage: 0,
+        vin: "",
+        year: "",
+        engine_volume: "",
       }
     );
     document.getElementById("new-car-model").value = "";
     document.getElementById("new-car-plate").value = "";
-    selectCar({
+        selectCar({
       id: carRef.id,
       car_model: model,
       car_plate: plate,
       current_mileage: 0,
+      vin: "",
+      year: "",
+      engine_volume: "",
     });
   } catch (e) {
     alert("Ошибка добавления авто: " + e.message);

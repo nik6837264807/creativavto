@@ -2,13 +2,11 @@
 // ЧАСТЬ 1: ЯДРО, АВТОРИЗАЦИЯ И НАВИГАЦИЯ
 // ==========================================
 
-// Глобальные переменные и состояние
 var isLoginMode = false;
 var showArchive = false;
 var selectedPlanId = "plan_6m";
 var cachedPlans = [];
 
-// Безопасный парсинг сессии (защита от повреждённого localStorage)
 var state = (function () {
   try {
     return JSON.parse(localStorage.getItem("creativavto_session") || "null");
@@ -39,16 +37,13 @@ function toggleTermsCheckbox() {
   }
 }
 
-// Ссылки на функции в Yandex Cloud
 const YK_PAYMENT_URL = "https://functions.yandexcloud.net/d4e3keqoljd1erdnfb8v";
 const YK_AI_URL = "https://d5d2rio2emd29vahujfh.6brbn2wz.apigw.yandexcloud.net/ask";
 
-// Инициализация Service Worker
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
 
-// Проверка на iOS для баннера установки
 var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
 var isStandalone =
   window.navigator.standalone === true ||
@@ -144,7 +139,7 @@ async function handleAuth() {
       const cars = carsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
       const firstCar = cars.length > 0 ? cars[0] : null;
 
-            saveSession({
+      saveSession({
         clientId: foundId,
         name: found.name,
         phone: found.phone,
@@ -168,7 +163,6 @@ async function handleAuth() {
         return;
       }
 
-      // Проверка дубликата телефона
       const dupQ = window._fb.query(
         window._fb.collection(db, "clients"),
         window._fb.where("phone", "==", phone)
@@ -193,7 +187,7 @@ async function handleAuth() {
         trial_granted_days: 0,
       });
 
-            const carRef = await window._fb.addDoc(window._fb.collection(db, "cars"), {
+      const carRef = await window._fb.addDoc(window._fb.collection(db, "cars"), {
         client_id: uid,
         car_model: carModel,
         car_plate: carPlate,
@@ -203,7 +197,7 @@ async function handleAuth() {
         engine_volume: "",
       });
 
-            saveSession({
+      saveSession({
         clientId: uid,
         name: name,
         phone: phone,
@@ -628,7 +622,7 @@ async function addCarToGarage() {
   if (!model) return;
 
   try {
-        const carRef = await window._fb.addDoc(
+    const carRef = await window._fb.addDoc(
       window._fb.collection(window._fb.db, "cars"),
       {
         client_id: state.clientId,
@@ -642,7 +636,7 @@ async function addCarToGarage() {
     );
     document.getElementById("new-car-model").value = "";
     document.getElementById("new-car-plate").value = "";
-        selectCar({
+    selectCar({
       id: carRef.id,
       car_model: model,
       car_plate: plate,
@@ -691,7 +685,6 @@ async function transferCar(carId, carModel) {
     }
     alert(`Авто передано ${snap.docs[0].data().name}!`);
 
-    // Защита от зависания, если передали активное авто
     if (state.activeCarId === carId) {
       const newCarsQ = window._fb.query(
         window._fb.collection(window._fb.db, "cars"),
@@ -702,7 +695,7 @@ async function transferCar(carId, carModel) {
       if (newCars.length > 0) {
         selectCar(newCars[0]);
       } else {
-        saveSession({ activeCarId: "", carModel: "", carPlate: "" });
+        saveSession({ activeCarId: "", carModel: "", carPlate: "", carVin: "", carYear: "", carEngine: "" });
         loadServiceBook();
       }
     } else {
@@ -1061,7 +1054,6 @@ async function initApp() {
   updateHeaderCar();
   refreshSubscriptionStatus();
 
-  // Поддержка PWA-ярлыков (?tab=0..3)
   try {
     const params = new URLSearchParams(location.search);
     const tabParam = params.get("tab");
@@ -1158,7 +1150,6 @@ async function enableIosPush() {
   if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
   const btn = document.getElementById("push-enable-btn");
 
-  // iOS требует PWA-режим (добавлено на экран «Домой»)
   if (isIos && !isStandalone) {
     return alert(
       "На iPhone сначала добавьте сайт на экран «Домой» (Safari → Поделиться → На экран «Домой»), затем откройте иконку с рабочего стола."

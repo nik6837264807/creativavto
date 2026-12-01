@@ -840,11 +840,8 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    window._fb = { auth, db, signInAnonymously, onAuthStateChanged, collection, query, where, getDocs, addDoc, setDoc, doc, updateDoc, deleteDoc, getDoc };
-
-    const script = document.createElement('script');
-    script.src = './app.js?v=61';
-    document.body.appendChild(script);
+        window._fb = { auth, db, signInAnonymously, onAuthStateChanged, collection, query, where, getDocs, addDoc, setDoc, doc, updateDoc, deleteDoc, getDoc };
   </script>
+  <script src="./app.js?v=61"></script>
 </body>
 </html>

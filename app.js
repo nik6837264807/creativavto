@@ -62,7 +62,8 @@ function updateHeaderCar() {
   if (!state) return;
   const plate = state.carPlate ? ` (${state.carPlate})` : "";
   const label = `${state.carModel || "Выбрать авто"}${plate}`;
-  document.getElementById("header-car").textContent = `🚗 ${label} ▼`;
+  // Добавили карандаш, чтобы намекнуть на редактирование
+  document.getElementById("header-car").textContent = `🚗 ${label} ✎`; 
   document.getElementById("book-title").textContent = `Сервисная книжка: ${state.carModel || ""}`;
   document.getElementById("new-app-title").textContent = `Новая заявка (${state.carModel || ""})`;
 }
@@ -253,8 +254,6 @@ async function openSettings() {
     if (docSnap.exists()) {
       const cl = docSnap.data();
       document.getElementById("set-name").value = cl.name || "";
-      document.getElementById("set-car").value = state.carModel || "";
-      document.getElementById("set-plate").value = state.carPlate || "";
       document.getElementById("set-pass").value = cl.password || "";
     }
   } catch (e) {
@@ -565,6 +564,7 @@ function bookFromAi() {
 async function openGarageModal() {
   if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
   document.getElementById("garage-modal").classList.remove("hidden");
+  
   try {
     const q = window._fb.query(
       window._fb.collection(window._fb.db, "cars"),
@@ -579,18 +579,40 @@ async function openGarageModal() {
     cars.forEach((car) => {
       const active = car.id === state.activeCarId;
       const div = document.createElement("div");
+      // Если авто активно — подсвечиваем его
       div.className = `card ${active ? "card-blue" : ""}`;
+      
+      // Разный текст для активного и неактивного
+      const hint = active 
+        ? `<div style="font-size:11px; color:var(--accent); margin-top:4px;">Нажмите, чтобы изменить данные ⚙️</div>` 
+        : `<div style="font-size:11px; color:var(--muted); margin-top:4px;">Нажмите, чтобы выбрать это авто</div>`;
+
       div.innerHTML = `
         <div class="row-between">
           <div style="flex:1; cursor:pointer;" class="car-pick-area">
             <b>${car.car_model}</b> ${car.car_plate ? `(${car.car_plate})` : ""}
             <div style="font-size:12px; color:var(--muted); margin-top:4px;">Пробег: ${car.current_mileage || 0} км</div>
+            ${hint}
           </div>
           <button class="icon-btn car-transfer-btn" title="Передать авто">📤</button>
         </div>`;
-      div.querySelector(".car-pick-area").onclick = () => selectCar(car);
-      div.querySelector(".car-transfer-btn").onclick = () =>
+      
+      // Логика нажатия:
+      div.querySelector(".car-pick-area").onclick = () => {
+        if (active) {
+          // Если машина уже выбрана — открываем настройки
+          openCarSettingsModal();
+        } else {
+          // Если другая — переключаемся на неё
+          selectCar(car);
+        }
+      };
+      
+      div.querySelector(".car-transfer-btn").onclick = (e) => {
+        e.stopPropagation(); // Чтобы не срабатывало нажатие на карточку
         transferCar(car.id, car.car_model);
+      };
+      
       list.appendChild(div);
     });
   } catch (e) {
@@ -600,6 +622,77 @@ async function openGarageModal() {
 
 function closeGarageModal() {
   document.getElementById("garage-modal").classList.add("hidden");
+}
+
+// ==========================================
+// НОВОЕ: НАСТРОЙКИ АВТОМОБИЛЯ
+// ==========================================
+
+async function openCarSettingsModal() {
+  if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
+  if (!state.activeCarId) return alert("Сначала выберите автомобиль в гараже.");
+  
+  document.getElementById("car-settings-modal").classList.remove("hidden");
+  
+  try {
+    const snap = await window._fb.getDoc(
+      window._fb.doc(window._fb.db, "cars", state.activeCarId)
+    );
+    if (snap.exists()) {
+      const c = snap.data();
+      document.getElementById("cs-model").value  = c.car_model || "";
+      document.getElementById("cs-vin").value    = c.vin || "";
+      document.getElementById("cs-year").value   = c.year || "";
+      document.getElementById("cs-plate").value  = c.car_plate || "";
+      document.getElementById("cs-engine").value = c.engine_volume || "";
+    }
+  } catch (e) { 
+    console.error("Ошибка загрузки данных авто", e); 
+  }
+}
+
+function closeCarSettingsModal() {
+  document.getElementById("car-settings-modal").classList.add("hidden");
+}
+
+async function saveCarSettings() {
+  if (!state || !state.activeCarId) return;
+  const model  = document.getElementById("cs-model").value.trim();
+  const vin    = document.getElementById("cs-vin").value.trim().toUpperCase();
+  const year   = document.getElementById("cs-year").value.trim();
+  const plate  = document.getElementById("cs-plate").value.trim();
+  const engine = document.getElementById("cs-engine").value.trim();
+
+  if (!model || !vin || !year || !engine) {
+    return alert("Заполните обязательные поля: марка/модель, VIN, год, объём двигателя.");
+  }
+  if (vin.length !== 17) {
+    return alert("VIN должен содержать ровно 17 символов.");
+  }
+
+  try {
+    await window._fb.updateDoc(
+      window._fb.doc(window._fb.db, "cars", state.activeCarId),
+      { car_model: model, vin, year, car_plate: plate, engine_volume: engine }
+    );
+    
+    // Обновляем текущую сессию
+    saveSession({
+      carModel: model, carVin: vin, carYear: year,
+      carPlate: plate, carEngine: engine,
+    });
+    
+    // Обновляем текст в шапке
+    updateHeaderCar();
+    
+    closeCarSettingsModal();
+    // Перезагружаем список гаражей (чтобы увидеть изменения, если окно открыто)
+    openGarageModal(); 
+    
+    alert("Данные автомобиля сохранены ✅");
+  } catch (e) {
+    alert("Ошибка сохранения: " + e.message);
+  }
 }
 
 function selectCar(car) {
@@ -1011,22 +1104,14 @@ async function loadMessages() {
 async function saveProfileSettings() {
   if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
   const name = document.getElementById("set-name").value.trim();
-  const carModel = document.getElementById("set-car").value.trim();
-  const carPlate = document.getElementById("set-plate").value.trim();
   const password = document.getElementById("set-pass").value.trim();
 
   try {
     await window._fb.updateDoc(
       window._fb.doc(window._fb.db, "clients", state.clientId),
-      { name, car_model: carModel, car_plate: carPlate, password }
+      { name, password }
     );
-    if (state.activeCarId) {
-      await window._fb.updateDoc(
-        window._fb.doc(window._fb.db, "cars", state.activeCarId),
-        { car_model: carModel, car_plate: carPlate }
-      );
-    }
-    saveSession({ name, carModel, carPlate });
+    saveSession({ name });
     alert("Профиль обновлён!");
     closeSettings();
   } catch (e) {

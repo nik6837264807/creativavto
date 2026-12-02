@@ -6,6 +6,7 @@ var isLoginMode = false;
 var showArchive = false;
 var selectedPlanId = "plan_6m";
 var cachedPlans = [];
+var forceShowPlans = false;   // ← НОВОЕ: принудительно показать экран тарифов
 
 var state = (function () {
   try {
@@ -62,8 +63,7 @@ function updateHeaderCar() {
   if (!state) return;
   const plate = state.carPlate ? ` (${state.carPlate})` : "";
   const label = `${state.carModel || "Выбрать авто"}${plate}`;
-  // Добавили карандаш, чтобы намекнуть на редактирование
-  document.getElementById("header-car").textContent = `🚗 ${label} ✎`; 
+  document.getElementById("header-car").textContent = `🚗 ${label} ✎`;
   document.getElementById("book-title").textContent = `Сервисная книжка: ${state.carModel || ""}`;
   document.getElementById("new-app-title").textContent = `Новая заявка (${state.carModel || ""})`;
 }
@@ -219,6 +219,9 @@ async function handleAuth() {
 }
 
 function switchTab(idx) {
+  // ← НОВОЕ: уходим с вкладки 0 — снимаем принудительный показ тарифов
+  if (idx !== 0) forceShowPlans = false;
+
   const tabs = [0, 1, 2, 3];
   const navItems = document.querySelectorAll(".nav-item");
   tabs.forEach((i) => {
@@ -240,6 +243,7 @@ function switchTab(idx) {
 
 async function openSettings() {
   if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
+  forceShowPlans = false;   // ← НОВОЕ: зашли в настройки — режим тарифов сброшен
   [0, 1, 2, 3].forEach((i) =>
     document.getElementById(`tab-${i}`).classList.add("hidden")
   );
@@ -262,6 +266,7 @@ async function openSettings() {
 }
 
 function closeSettings() {
+  forceShowPlans = false;   // ← НОВОЕ
   switchTab(0);
 }
 
@@ -279,6 +284,24 @@ function applySubscriptionUi() {
   const unlockedEl = document.getElementById("ai-unlocked-area");
   const lockedEl = document.getElementById("ai-locked-area");
   const statusEl = document.getElementById("sub-status-text");
+
+  // ← НОВОЕ: если пользователь явно открыл экран тарифов — не перетираем его
+  if (forceShowPlans) {
+    if (unlockedEl && lockedEl) {
+      unlockedEl.classList.add("hidden");
+      lockedEl.classList.remove("hidden");
+    }
+    if (statusEl) {
+      if (active) {
+        const dt = new Date(state.subscriptionUntil).toLocaleDateString("ru-RU");
+        statusEl.innerHTML = `<span style="color:var(--green); font-weight:700;">✅ Активна до ${dt}</span>`;
+      } else {
+        statusEl.innerHTML = `<span style="color:var(--red); font-weight:700;">⛔ Не активна (ИИ первого экрана ограничен)</span>`;
+      }
+    }
+    if (!cachedPlans.length) loadSubscriptionPlans();
+    return;
+  }
 
   if (unlockedEl && lockedEl) {
     unlockedEl.classList.toggle("hidden", !active);
@@ -408,6 +431,7 @@ async function startSubscriptionPayment() {
 }
 
 function openSubscriptionScreen() {
+  forceShowPlans = true;   // ← НОВОЕ: ставим флаг ДО switchTab
   switchTab(0);
   document.getElementById("ai-unlocked-area")?.classList.add("hidden");
   document.getElementById("ai-locked-area")?.classList.remove("hidden");
@@ -415,12 +439,14 @@ function openSubscriptionScreen() {
 }
 
 function openAiChat() {
+  forceShowPlans = false;   // ← НОВОЕ: пошли в чат — режим тарифов не нужен
   if (!isSubscriptionActive()) return applySubscriptionUi();
   document.getElementById("diagnost-home").classList.add("hidden");
   document.getElementById("diagnost-chat").classList.remove("hidden");
 }
 
 function closeAiChat() {
+  forceShowPlans = false;   // ← НОВОЕ
   document.getElementById("diagnost-chat").classList.add("hidden");
   document.getElementById("diagnost-home").classList.remove("hidden");
   document.getElementById("ai-answer-box").classList.add("hidden");
@@ -557,9 +583,8 @@ function bookFromAi() {
 // НОВОЕ: КАЛЬКУЛЯТОР СТОИМОСТИ РЕМОНТА
 // ==========================================
 
-const YK_REPAIR_URL = "https://d5d2rio2emd29vahujfh.6brbn2wz.apigw.yandexcloud.net/ask"; // Тот же API, новый режим
+const YK_REPAIR_URL = "https://d5d2rio2emd29vahujfh.6brbn2wz.apigw.yandexcloud.net/ask";
 
-// Проверка, заполнены ли данные авто для калькулятора
 function hasFullCarData() {
   return !!(state && state.carModel && state.carVin && state.carYear && state.carEngine);
 }
@@ -601,7 +626,7 @@ async function askRepairPrice() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        mode: "repair_price", // Новый режим для бэкенда
+        mode: "repair_price",
         question: question,
         car: {
           model:  state.carModel,
@@ -631,24 +656,18 @@ async function askRepairPrice() {
   btn.textContent = "Получить расчёт";
 }
 
-// Кнопка "Записаться на ремонт с этими работами"
 function bookRepairFromCalc() {
   const q = document.getElementById("repair-question").value.trim();
   const a = document.getElementById("repair-answer-text").textContent;
   
-  // Заполняем поле заявки
   document.getElementById("problem-input").value = `Работа: ${q}\n\nПредварительный расчёт ИИ:\n${a}`;
   
   closeRepairCalc();
-  switchTab(2); // Переключаем на вкладку заявок
+  switchTab(2);
 }
 
 // ==========================================
 // ЧАСТЬ 3: ГАРАЖ, ЖУРНАЛ ТО, ЗАЯВКИ, УВЕДОМЛЕНИЯ, ПРОФИЛЬ, PUSH
-// ==========================================
-
-// ==========================================
-// 4. ГАРАЖ И МАШИНЫ
 // ==========================================
 
 async function openGarageModal() {
@@ -669,10 +688,8 @@ async function openGarageModal() {
     cars.forEach((car) => {
       const active = car.id === state.activeCarId;
       const div = document.createElement("div");
-      // Если авто активно — подсвечиваем его
       div.className = `card ${active ? "card-blue" : ""}`;
       
-      // Разный текст для активного и неактивного
       const hint = active 
         ? `<div style="font-size:11px; color:var(--accent); margin-top:4px;">Нажмите, чтобы изменить данные ⚙️</div>` 
         : `<div style="font-size:11px; color:var(--muted); margin-top:4px;">Нажмите, чтобы выбрать это авто</div>`;
@@ -687,19 +704,16 @@ async function openGarageModal() {
           <button class="icon-btn car-transfer-btn" title="Передать авто">📤</button>
         </div>`;
       
-      // Логика нажатия:
       div.querySelector(".car-pick-area").onclick = () => {
         if (active) {
-          // Если машина уже выбрана — открываем настройки
           openCarSettingsModal();
         } else {
-          // Если другая — переключаемся на неё
           selectCar(car);
         }
       };
       
       div.querySelector(".car-transfer-btn").onclick = (e) => {
-        e.stopPropagation(); // Чтобы не срабатывало нажатие на карточку
+        e.stopPropagation();
         transferCar(car.id, car.car_model);
       };
       
@@ -713,10 +727,6 @@ async function openGarageModal() {
 function closeGarageModal() {
   document.getElementById("garage-modal").classList.add("hidden");
 }
-
-// ==========================================
-// НОВОЕ: НАСТРОЙКИ АВТОМОБИЛЯ
-// ==========================================
 
 async function openCarSettingsModal() {
   if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
@@ -766,17 +776,14 @@ async function saveCarSettings() {
       { car_model: model, vin, year, car_plate: plate, engine_volume: engine }
     );
     
-    // Обновляем текущую сессию
     saveSession({
       carModel: model, carVin: vin, carYear: year,
       carPlate: plate, carEngine: engine,
     });
     
-    // Обновляем текст в шапке
     updateHeaderCar();
     
     closeCarSettingsModal();
-    // Перезагружаем список гаражей (чтобы увидеть изменения, если окно открыто)
     openGarageModal(); 
     
     alert("Данные автомобиля сохранены ✅");

@@ -57,66 +57,81 @@
   </div>
 
   <script>
-    // Функция для загрузки тарифов из Firebase
-    async function loadPlans() {
-      const projectId = "creativavto-f7bee";
-      const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/subscription_plans?pageSize=50`;
-      
-      try {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error("Ошибка загрузки тарифов");
-        
-        const data = await response.json();
-        const docs = data.documents || [];
-        
-        // Преобразуем данные из формата Firebase в обычный JSON
-        const plans = docs.map(doc => {
-          const fields = doc.fields || {};
-          return {
-            id: doc.name.split('/').pop(),
-            title: fields.title?.stringValue || "",
-            months: parseInt(fields.months?.integerValue || 0),
-            price_rub: parseInt(fields.price_rub?.integerValue || 0),
-            badge: fields.badge?.stringValue || "",
-            is_active: fields.is_active?.booleanValue || false,
-            sort_order: parseInt(fields.sort_order?.integerValue || 0)
-          };
-        });
+  // Функция для загрузки тарифов из Firebase
+  async function loadPlans() {
+    const projectId = "creativavto-f7bee";
+    const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/subscription_plans?pageSize=50`;
 
-        // Фильтруем активные и сортируем
-        const activePlans = plans
-          .filter(p => p.is_active)
-          .sort((a, b) => a.sort_order - b.sort_order);
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Ошибка загрузки тарифов");
 
-        // Отрисовываем на странице
-        const container = document.getElementById('plans-container');
-        container.innerHTML = ''; // Убираем скелетоны
+      const data = await response.json();
+      const docs = data.documents || [];
 
-        if (activePlans.length === 0) {
-          container.innerHTML = '<div style="grid-column: 1 / -1; text-align: center; color: #6c757d;">В данный момент тарифы недоступны. Пожалуйста, попробуйте позже.</div>';
-          return;
-        }
+      // Преобразуем данные из формата Firebase в обычный JSON
+      const plans = docs.map(doc => {
+        const fields = doc.fields || {};
+        return {
+          id: doc.name.split('/').pop(),
+          title: fields.title?.stringValue || "",
+          months: parseInt(fields.months?.integerValue || 0),
+          price_rub: parseInt(fields.price_rub?.integerValue || 0),
+          badge: fields.badge?.stringValue || "",
+          is_active: fields.is_active?.booleanValue || false,
+          sort_order: parseInt(fields.sort_order?.integerValue || 0),
+          updateTime: doc.updateTime || null   // ← системный timestamp Firestore
+        };
+      });
 
-        activePlans.forEach(plan => {
-          const div = document.createElement('div');
-          div.className = 'plan';
-          div.innerHTML = `
-            ${plan.badge ? `<span class="badge">${plan.badge}</span>` : ''}
-            <b>${plan.title}</b>
-            <div class="price">${plan.price_rub} ₽</div>
-            <div>Доступ к ИИ-Автомеханику на ${plan.months} мес.</div>
-          `;
-          container.appendChild(div);
-        });
+      // Фильтруем активные и сортируем
+      const activePlans = plans
+        .filter(p => p.is_active)
+        .sort((a, b) => a.sort_order - b.sort_order);
 
-      } catch (error) {
-        console.error("Ошибка:", error);
-        document.getElementById('plans-container').innerHTML = '<div style="grid-column: 1 / -1; color: #dc2626; text-align: center;">Не удалось загрузить актуальные цены. Пожалуйста, обновите страницу.</div>';
+      const container = document.getElementById('plans-container');
+      container.innerHTML = '';
+
+      if (activePlans.length === 0) {
+        container.innerHTML = '<div style="grid-column: 1 / -1; text-align: center; color: #6c757d;">В данный момент тарифы недоступны. Пожалуйста, попробуйте позже.</div>';
+        return;
       }
-    }
 
-    // Запускаем загрузку при открытии страницы
-    document.addEventListener('DOMContentLoaded', loadPlans);
-  </script>
+      activePlans.forEach(plan => {
+        const div = document.createElement('div');
+        div.className = 'plan';
+        div.innerHTML = `
+          ${plan.badge ? `<span class="badge">${plan.badge}</span>` : ''}
+          <b>${plan.title}</b>
+          <div class="price">${plan.price_rub} ₽</div>
+          <div>Доступ к ИИ-Автомеханику на ${plan.months} мес.</div>
+        `;
+        container.appendChild(div);
+      });
+
+      // --- НОВОЕ: строка с датой актуализации ---
+      const latestTs = activePlans
+        .map(p => p.updateTime ? new Date(p.updateTime).getTime() : 0)
+        .reduce((a, b) => Math.max(a, b), 0);
+
+      if (latestTs) {
+        const d = new Date(latestTs).toLocaleDateString("ru-RU", {
+          day: "2-digit", month: "2-digit", year: "numeric"
+        });
+        const note = document.createElement("div");
+        note.style.cssText =
+          "grid-column: 1 / -1; font-size: 13px; color: #6c757d; margin-top: 4px; text-align: right;";
+        note.textContent = `Цены актуальны на ${d}`;
+        container.appendChild(note);
+      }
+
+    } catch (error) {
+      console.error("Ошибка:", error);
+      document.getElementById('plans-container').innerHTML = '<div style="grid-column: 1 / -1; color: #dc2626; text-align: center;">Не удалось загрузить актуальные цены. Пожалуйста, обновите страницу.</div>';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', loadPlans);
+</script>
 </body>
 </html>

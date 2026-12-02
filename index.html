@@ -643,10 +643,6 @@
               </button>
             </div>
 
-            <button class="btn btn-outline-dark mb-12" onclick="openRepairCalc()">
-  <span class="bw-icon">💰</span> Рассчитать стоимость ремонта
-</button>
-
             <button class="btn btn-outline-dark" onclick="document.getElementById('dash-file').click()">
               <span class="bw-icon">📸</span> Расшифровать значки приборки
             </button>
@@ -818,33 +814,6 @@
 
     <button class="btn mt-14" onclick="saveCarSettings()">💾 Сохранить</button>
     <button class="btn btn-tonal mt-10" onclick="closeCarSettingsModal()">Отмена</button>
-  </div>
-</div>
-
-  <!-- Модалка: ИИ-калькулятор ремонта -->
-<div id="repair-calc-modal" class="modal-backdrop hidden" onclick="if(event.target===this)closeRepairCalc()">
-  <div class="modal-sheet" onclick="event.stopPropagation()">
-    <h3 style="margin-bottom:14px;">💰 Расчёт стоимости ремонта</h3>
-    <p class="muted-text" id="repair-car-info">Авто: —</p>
-
-    <textarea id="repair-question" placeholder="Опишите поломку или работу, например: «Замена передних колодок»" style="min-height: 80px;"></textarea>
-
-    <button id="repair-ask-btn" class="btn mt-10" onclick="askRepairPrice()">Получить расчёт</button>
-
-    <!-- Блок ответа (изначально скрыт) -->
-    <div id="repair-answer-box" class="hidden mt-14" style="background:var(--glass-1); border:1px solid var(--glass-border); border-radius:var(--r-lg); padding:18px;">
-      <div id="repair-answer-text" class="pre-text"></div>
-      
-      <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--glass-border); font-size:12px; color:var(--muted);">
-        ⚠️ Ответ актуален на 99%. Точную информацию по ценам уточняйте в автосервисе.
-      </div>
-      
-      <button class="btn btn-tonal mt-14" onclick="bookRepairFromCalc()">
-        📅 Записаться на ремонт с этими работами
-      </button>
-    </div>
-
-    <button class="btn btn-tonal mt-14" onclick="closeRepairCalc()">Закрыть</button>
   </div>
 </div>
 

@@ -114,7 +114,8 @@ async function handleAuth() {
     const user = await ensureAuth();
     const db = window._fb.db;
 
-          // Пытаемся найти по хэшу (новый способ)
+    if (isLoginMode) {
+      // Пытаемся найти по хэшу (новый способ)
       let q = window._fb.query(
         window._fb.collection(db, "clients"),
         window._fb.where("phone", "==", phone),
@@ -144,7 +145,37 @@ async function handleAuth() {
         alert("Неверный телефон или кодовое слово");
         btn.disabled = false;
         return;
-      } else {
+      }
+
+      const foundDoc = snap.docs[0];
+      const found = foundDoc.data();
+      const foundId = foundDoc.id;
+
+      // Записываем auth_uid для правил безопасности
+      await window._fb.updateDoc(window._fb.doc(db, "clients", foundId), { auth_uid: user.uid });
+
+      const carsQ = window._fb.query(
+        window._fb.collection(db, "cars"),
+        window._fb.where("client_id", "==", foundId)
+      );
+      const carsSnap = await window._fb.getDocs(carsQ);
+      const cars = carsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const firstCar = cars.length > 0 ? cars[0] : null;
+
+      saveSession({
+        clientId: foundId,
+        name: found.name,
+        phone: found.phone,
+        activeCarId: firstCar ? firstCar.id : "",
+        carModel: firstCar ? firstCar.car_model : found.car_model,
+        carPlate: firstCar ? firstCar.car_plate : found.car_plate,
+        carVin: firstCar ? (firstCar.vin || "") : "",
+        carYear: firstCar ? (firstCar.year || "") : "",
+        carEngine: firstCar ? (firstCar.engine_volume || "") : "",
+        subscriptionUntil: found.subscription_until || null,
+      });
+      initApp();
+    } else {
       const name = document.getElementById("auth-name").value.trim();
       const carModel = document.getElementById("auth-car").value.trim();
       const carPlate = document.getElementById("auth-plate").value.trim();
@@ -166,15 +197,16 @@ async function handleAuth() {
         return;
       }
 
-            const uid = user.uid;
+      const uid = user.uid;
+      const hashedPassword = await sha256(password);
 
       await window._fb.setDoc(window._fb.doc(db, "clients", uid), {
-        auth_uid: uid, // <--- ДОБАВЛЕНА ЭТА СТРОКА
+        auth_uid: uid,
         name,
         car_model: carModel,
         car_plate: carPlate,
         phone,
-        password: await sha256(password),
+        password: hashedPassword,
         current_mileage: 0,
         subscription_plan: "free",
         trial_granted_days: 0,
@@ -208,6 +240,20 @@ async function handleAuth() {
     alert("Ошибка сети: " + e.message);
   }
   btn.disabled = false;
+}
+
+function toggleAuthMode() {
+  isLoginMode = !isLoginMode;
+  document.getElementById("reg-fields").classList.toggle("hidden", isLoginMode);
+  document.getElementById("auth-subtitle").textContent = isLoginMode
+    ? "Восстановление сервисной книжки"
+    : "Регистрация автовладельца";
+  document.getElementById("auth-submit-btn").textContent = isLoginMode
+    ? "Войти и восстановить данные"
+    : "Создать сервисную книжку";
+  document.getElementById("auth-toggle-btn").textContent = isLoginMode
+    ? "Впервые у нас? Зарегистрироваться"
+    : "Уже есть аккаунт / сменил телефон? Войти";
 }
 
 function switchTab(idx) {

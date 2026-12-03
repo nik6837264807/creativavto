@@ -83,15 +83,18 @@ async function ensureAuth() {
   return new Promise((resolve, reject) => {
     const unsubscribe = window._fb.onAuthStateChanged(window._fb.auth, async (user) => {
       if (user) {
+        await user.getIdToken(true); // Ждем обновления токена
         unsubscribe();
         resolve(user);
       } else {
         try {
           const cred = await window._fb.signInAnonymously(window._fb.auth);
+          await cred.user.getIdToken(true); // Ждем токен для нового анонимного юзера
           unsubscribe();
           resolve(cred.user);
         } catch (e) {
           unsubscribe();
+          console.error("Auth error", e);
           alert("Ошибка авторизации: " + e.message);
           reject(e);
         }
@@ -101,6 +104,7 @@ async function ensureAuth() {
 }
 
 async function handleAuth() {
+  await user.getIdToken(true);
   const phone = document.getElementById("auth-phone").value.trim();
   const password = document.getElementById("auth-pass").value.trim();
   const btn = document.getElementById("auth-submit-btn");

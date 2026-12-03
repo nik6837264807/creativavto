@@ -108,6 +108,7 @@ async function handleAuth() {
 
   try {
     const user = await ensureAuth();
+    await user.getIdToken(true); // Принудительно обновляем токен, чтобы права точно применились
     const db = window._fb.db;
 
     if (isLoginMode) {

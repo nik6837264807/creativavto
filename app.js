@@ -129,8 +129,8 @@ async function handleAuth() {
           fb.where("password", "==", password)
         ));
         if (!snap.empty) {
-          await fb.updateDoc(fb.doc(db, "clients", snap.docs[0].id), { password: hashed });
-        }
+  try { await fb.updateDoc(fb.doc(db, "clients", snap.docs[0].id), { password: hashed }); } catch (_) {}
+}
       }
 
       if (snap.empty) return alert("Неверный телефон или кодовое слово");
@@ -139,7 +139,6 @@ async function handleAuth() {
       const found = foundDoc.data();
       const foundId = foundDoc.id;
 
-      await fb.updateDoc(fb.doc(db, "clients", foundId), { auth_uid: user.uid });
 
       const carsSnap = await fb.getDocs(fb.query(
         fb.collection(db, "cars"), fb.where("client_id", "==", foundId)

@@ -139,7 +139,7 @@ async function handleAuth() {
       const carsSnap = await window._fb.getDocs(carsQ);
       const cars = carsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
       const firstCar = cars.length > 0 ? cars[0] : null;
-
+      await window._fb.updateDoc(window._fb.doc(db, "clients", foundId), { auth_uid: user.uid });
       saveSession({
         clientId: foundId,
         name: found.name,
@@ -152,6 +152,7 @@ async function handleAuth() {
         carEngine: firstCar ? (firstCar.engine_volume || "") : "",
         subscriptionUntil: found.subscription_until || null,
       });
+      await window._fb.updateDoc(window._fb.doc(db, "clients", foundId), { auth_uid: user.uid });
       initApp();
     } else {
       const name = document.getElementById("auth-name").value.trim();
@@ -175,9 +176,10 @@ async function handleAuth() {
         return;
       }
 
-      const uid = user.uid;
+            const uid = user.uid;
 
       await window._fb.setDoc(window._fb.doc(db, "clients", uid), {
+        auth_uid: uid, // <--- ДОБАВЛЕНА ЭТА СТРОКА
         name,
         car_model: carModel,
         car_plate: carPlate,

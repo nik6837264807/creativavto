@@ -114,47 +114,37 @@ async function handleAuth() {
     const user = await ensureAuth();
     const db = window._fb.db;
 
-    if (isLoginMode) {
-      const q = window._fb.query(
+          // Пытаемся найти по хэшу (новый способ)
+      let q = window._fb.query(
         window._fb.collection(db, "clients"),
         window._fb.where("phone", "==", phone),
-        window._fb.where("password", "==", password)
+        window._fb.where("password", "==", await sha256(password))
       );
-      const snap = await window._fb.getDocs(q);
+      let snap = await window._fb.getDocs(q);
+
+      // Если не нашли — пробуем старый пароль (открытый текст)
+      if (snap.empty) {
+        q = window._fb.query(
+          window._fb.collection(db, "clients"),
+          window._fb.where("phone", "==", phone),
+          window._fb.where("password", "==", password)
+        );
+        snap = await window._fb.getDocs(q);
+        
+        // Если нашли по старому паролю — обновляем его на хэш!
+        if (!snap.empty) {
+           const oldDoc = snap.docs[0];
+           await window._fb.updateDoc(window._fb.doc(db, "clients", oldDoc.id), { 
+               password: await sha256(password) 
+           });
+        }
+      }
 
       if (snap.empty) {
         alert("Неверный телефон или кодовое слово");
         btn.disabled = false;
         return;
-      }
-
-      const foundDoc = snap.docs[0];
-      const found = foundDoc.data();
-      const foundId = foundDoc.id;
-
-      const carsQ = window._fb.query(
-        window._fb.collection(db, "cars"),
-        window._fb.where("client_id", "==", foundId)
-      );
-      const carsSnap = await window._fb.getDocs(carsQ);
-      const cars = carsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      const firstCar = cars.length > 0 ? cars[0] : null;
-      await window._fb.updateDoc(window._fb.doc(db, "clients", foundId), { auth_uid: user.uid });
-      saveSession({
-        clientId: foundId,
-        name: found.name,
-        phone: found.phone,
-        activeCarId: firstCar ? firstCar.id : "",
-        carModel: firstCar ? firstCar.car_model : found.car_model,
-        carPlate: firstCar ? firstCar.car_plate : found.car_plate,
-        carVin: firstCar ? (firstCar.vin || "") : "",
-        carYear: firstCar ? (firstCar.year || "") : "",
-        carEngine: firstCar ? (firstCar.engine_volume || "") : "",
-        subscriptionUntil: found.subscription_until || null,
-      });
-      await window._fb.updateDoc(window._fb.doc(db, "clients", foundId), { auth_uid: user.uid });
-      initApp();
-    } else {
+      } else {
       const name = document.getElementById("auth-name").value.trim();
       const carModel = document.getElementById("auth-car").value.trim();
       const carPlate = document.getElementById("auth-plate").value.trim();

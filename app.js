@@ -799,10 +799,18 @@ async function saveProfileSettings() {
 
 async function logout() {
   try {
+    // Отписываемся от push-уведомлений
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.getSubscription();
     if (sub) await sub.unsubscribe();
-  } catch (_) {}
+    
+    // ВАЖНО: Выходим из Firebase Auth, чтобы "сбросить" старого пользователя
+    await window._fb.auth.signOut();
+  } catch (e) {
+    console.error("Ошибка при выходе:", e);
+  }
+  
+  // Очищаем локальную сессию и перезагружаем страницу
   localStorage.removeItem("creativavto_session");
   location.reload();
 }

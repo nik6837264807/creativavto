@@ -184,7 +184,7 @@ async function handleAuth() {
         car_model: carModel,
         car_plate: carPlate,
         phone,
-        password,
+        password: await sha256(password),
         current_mileage: 0,
         subscription_plan: "free",
         trial_granted_days: 0,
@@ -337,10 +337,11 @@ async function refreshSubscriptionStatus() {
 
 async function loadSubscriptionPlans() {
   try {
-    const q = window._fb.query(
-      window._fb.collection(window._fb.db, "subscription_plans"),
-      window._fb.where("is_active", "==", true)
-    );
+          const q = window._fb.query(
+        window._fb.collection(db, "clients"),
+        window._fb.where("phone", "==", phone),
+        window._fb.where("password", "==", await sha256(password) // <--- ИСПРАВИТЬ
+      );;
     const snap = await window._fb.getDocs(q);
     let plans = snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
 
@@ -1289,4 +1290,10 @@ async function enableIosPush() {
     btn.disabled = false;
     btn.textContent = "Включить уведомления";
   }
+}
+async function sha256(string) {
+  const utf8 = new TextEncoder().encode(string);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', utf8);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 }

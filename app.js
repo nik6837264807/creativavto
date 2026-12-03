@@ -79,111 +79,109 @@ function toggleAuthMode() {
   document.getElementById("auth-toggle-btn").textContent = isLoginMode ? "Впервые у нас? Зарегистрироваться" : "Уже есть аккаунт / сменил телефон? Войти";
 }
 
+// Приводим телефон к виду 79991234567
+function normalizePhone(raw) {
+  let d = String(raw || "").replace(/\D/g, "");
+  if (d.length === 11 && d.startsWith("8")) d = "7" + d.slice(1);
+  if (d.length === 10) d = "7" + d;
+  return d;
+}
+
 async function ensureAuth() {
-  return new Promise((resolve, reject) => {
-    const unsubscribe = window._fb.onAuthStateChanged(window._fb.auth, async (user) => {
-      if (user) {
-        await user.getIdToken(true); // Ждем обновления токена
-        unsubscribe();
-        resolve(user);
-      } else {
-        try {
-          const cred = await window._fb.signInAnonymously(window._fb.auth);
-          await cred.user.getIdToken(true); // Ждем токен для нового анонимного юзера
-          unsubscribe();
-          resolve(cred.user);
-        } catch (e) {
-          unsubscribe();
-          console.error("Auth error", e);
-          alert("Ошибка авторизации: " + e.message);
-          reject(e);
-        }
-      }
-    });
-  });
+  const auth = window._fb.auth;
+  await auth.authStateReady();          // ждём восстановления сессии
+  if (auth.currentUser) return auth.currentUser;
+  const cred = await window._fb.signInAnonymously(auth);
+  return cred.user;
 }
 
 async function handleAuth() {
-  await user.getIdToken(true);
-  const phone = document.getElementById("auth-phone").value.trim();
-  const password = document.getElementById("auth-pass").value.trim();
   const btn = document.getElementById("auth-submit-btn");
-  btn.disabled = true;
+  const rawPhone = document.getElementById("auth-phone").value.trim();
+  const phone = normalizePhone(rawPhone);
+  const password = document.getElementById("auth-pass").value.trim();
 
+  if (phone.length !== 11) return alert("Введите телефон полностью, например 89997704470");
+  if (!password) return alert("Введите кодовое слово");
+
+  btn.disabled = true;
   try {
     const user = await ensureAuth();
-    await user.getIdToken(true); // Принудительно обновляем токен, чтобы права точно применились
-    const db = window._fb.db;
+    const fb = window._fb;
+    const db = fb.db;
 
     if (isLoginMode) {
-      let q = window._fb.query(window._fb.collection(db, "clients"), window._fb.where("phone", "==", phone), window._fb.where("password", "==", await sha256(password)));
-      let snap = await window._fb.getDocs(q);
+      // Ищем и по новому формату, и по тому, как номер ввели (старые аккаунты)
+      const phoneVariants = [...new Set([phone, rawPhone])];
+      const hashed = await sha256(password);
 
+      let snap = await fb.getDocs(fb.query(
+        fb.collection(db, "clients"),
+        fb.where("phone", "in", phoneVariants),
+        fb.where("password", "==", hashed)
+      ));
+
+      // Старые аккаунты, где пароль ещё хранился открытым текстом
       if (snap.empty) {
-        q = window._fb.query(window._fb.collection(db, "clients"), window._fb.where("phone", "==", phone), window._fb.where("password", "==", password));
-        snap = await window._fb.getDocs(q);
+        snap = await fb.getDocs(fb.query(
+          fb.collection(db, "clients"),
+          fb.where("phone", "in", phoneVariants),
+          fb.where("password", "==", password)
+        ));
         if (!snap.empty) {
-           const oldDoc = snap.docs[0];
-           await window._fb.updateDoc(window._fb.doc(db, "clients", oldDoc.id), { password: await sha256(password) });
+          await fb.updateDoc(fb.doc(db, "clients", snap.docs[0].id), { password: hashed });
         }
       }
 
-      if (snap.empty) {
-        alert("Неверный телефон или кодовое слово");
-        btn.disabled = false;
-        return;
-      }
+      if (snap.empty) return alert("Неверный телефон или кодовое слово");
 
       const foundDoc = snap.docs[0];
       const found = foundDoc.data();
       const foundId = foundDoc.id;
 
-      await window._fb.updateDoc(window._fb.doc(db, "clients", foundId), { auth_uid: user.uid });
+      await fb.updateDoc(fb.doc(db, "clients", foundId), { auth_uid: user.uid });
 
-      const carsQ = window._fb.query(window._fb.collection(db, "cars"), window._fb.where("client_id", "==", foundId));
-      const carsSnap = await window._fb.getDocs(carsQ);
+      const carsSnap = await fb.getDocs(fb.query(
+        fb.collection(db, "cars"), fb.where("client_id", "==", foundId)
+      ));
       const cars = carsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      const firstCar = cars.length > 0 ? cars[0] : null;
+      const firstCar = cars[0] || null;
 
       saveSession({
         clientId: foundId, name: found.name, phone: found.phone,
         activeCarId: firstCar ? firstCar.id : "",
-        carModel: firstCar ? firstCar.car_model : found.car_model,
-        carPlate: firstCar ? firstCar.car_plate : found.car_plate,
+        carModel: firstCar ? firstCar.car_model : (found.car_model || ""),
+        carPlate: firstCar ? firstCar.car_plate : (found.car_plate || ""),
         carVin: firstCar ? (firstCar.vin || "") : "",
         carYear: firstCar ? (firstCar.year || "") : "",
         carEngine: firstCar ? (firstCar.engine_volume || "") : "",
         subscriptionUntil: found.subscription_until || null,
       });
       initApp();
+
     } else {
       const name = document.getElementById("auth-name").value.trim();
       const carModel = document.getElementById("auth-car").value.trim();
       const carPlate = document.getElementById("auth-plate").value.trim();
 
-      if (!name || !carModel || !phone || !password) {
-        alert("Заполните обязательные поля");
-        btn.disabled = false;
-        return;
-      }
+      if (!name || !carModel) return alert("Заполните обязательные поля");
 
-      const dupQ = window._fb.query(window._fb.collection(db, "clients"), window._fb.where("phone", "==", phone));
-      const dupSnap = await window._fb.getDocs(dupQ);
-      if (!dupSnap.empty) {
-        alert("Этот телефон уже зарегистрирован. Используйте «Войти».");
-        btn.disabled = false;
-        return;
-      }
+      const phoneVariants = [...new Set([phone, rawPhone])];
+      const dupSnap = await fb.getDocs(fb.query(
+        fb.collection(db, "clients"), fb.where("phone", "in", phoneVariants)
+      ));
+      if (!dupSnap.empty) return alert("Этот телефон уже зарегистрирован. Используйте «Войти».");
 
       const uid = user.uid;
       const hashedPassword = await sha256(password);
 
-      await window._fb.setDoc(window._fb.doc(db, "clients", uid), {
+      await fb.setDoc(fb.doc(db, "clients", uid), {
         auth_uid: uid, name, car_model: carModel, car_plate: carPlate, phone,
-        password: hashedPassword, current_mileage: 0, subscription_plan: "free", trial_granted_days: 0,
+        password: hashedPassword, current_mileage: 0,
+        subscription_plan: "free", trial_granted_days: 0,
       });
 
-      const carRef = await window._fb.addDoc(window._fb.collection(db, "cars"), {
+      const carRef = await fb.addDoc(fb.collection(db, "cars"), {
         client_id: uid, car_model: carModel, car_plate: carPlate,
         current_mileage: 0, vin: "", year: "", engine_volume: "",
       });
@@ -195,9 +193,11 @@ async function handleAuth() {
       initApp();
     }
   } catch (e) {
-    alert("Ошибка сети: " + e.message);
+    console.error("handleAuth error", e);
+    alert("Ошибка: " + (e.code || e.message));
+  } finally {
+    btn.disabled = false;
   }
-  btn.disabled = false;
 }
 
 function switchTab(idx) {

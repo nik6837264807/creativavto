@@ -460,7 +460,7 @@ async function askAiMechanic() {
     const r = await fetch(YK_AI_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode: "text", prompt, carModel: state.carModel }),
+            body: JSON.stringify({ mode: "text", prompt, carModel: state.carModel, client_id: state.clientId }),
     });
 
     const textResponse = await r.text();
@@ -538,7 +538,7 @@ async function handleDashboardPhoto(event) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        mode: "dashboard_vision",
+        mode: "dashboard_vision, client_id: state.clientId",
         imageBase64,
         carModel: state.carModel,
       }),

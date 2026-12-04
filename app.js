@@ -18,19 +18,13 @@ var state = (function () {
   }
 })();
 
-async function sha256(string) {
-  const utf8 = new TextEncoder().encode(string);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', utf8);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
 function toggleTermsCheckbox() {
   const cb = document.getElementById("agree-terms-cb");
   const customBox = document.getElementById("custom-checkbox");
   const checkmark = document.getElementById("checkmark");
   if (!cb || !customBox || !checkmark) return;
   cb.checked = !cb.checked;
+  customBox.setAttribute("aria-checked", cb.checked ? "true" : "false");
   if (cb.checked) {
     customBox.style.background = "var(--accent)";
     customBox.style.borderColor = "var(--accent)";
@@ -43,8 +37,36 @@ function toggleTermsCheckbox() {
   }
 }
 
-const YK_PAYMENT_URL = "https://functions.yandexcloud.net/d4e3keqoljd1erdnfb8v";
-const YK_AI_URL = "https://d5d2rio2emd29vahujfh.6brbn2wz.apigw.yandexcloud.net/ask";
+// Управление галочкой с клавиатуры (пробел или Enter)
+document.addEventListener("keydown", (e) => {
+  if ((e.key === " " || e.key === "Enter") && e.target && e.target.id === "custom-checkbox") {
+    e.preventDefault();
+    toggleTermsCheckbox();
+  }
+});
+
+// Адрес вашего сервера (Cloudflare Worker)
+const API_BASE = "https://creativavto-api.nik-chugaev68.workers.dev";
+
+// Единая функция запросов к серверу. withToken=true добавляет подтверждение входа.
+async function apiFetch(path, body, withToken = true) {
+  const headers = { "Content-Type": "application/json" };
+  if (withToken) {
+    const user = window._fb && window._fb.auth.currentUser;
+    if (!user) throw new Error("Сессия истекла, войдите заново");
+    headers.Authorization = "Bearer " + (await user.getIdToken());
+  }
+  let r;
+  try {
+    r = await fetch(API_BASE + path, { method: "POST", headers, body: JSON.stringify(body || {}) });
+  } catch (e) {
+    throw new Error("Нет связи с сервером. Проверьте интернет.");
+  }
+  let data = {};
+  try { data = await r.json(); } catch (_) {}
+  if (!r.ok) throw new Error(data.error || "Ошибка сервера (" + r.status + ")");
+  return data;
+}
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -74,126 +96,53 @@ function updateHeaderCar() {
 function toggleAuthMode() {
   isLoginMode = !isLoginMode;
   document.getElementById("reg-fields").classList.toggle("hidden", isLoginMode);
+  document.getElementById("consent-row")?.classList.toggle("hidden", isLoginMode);
   document.getElementById("auth-subtitle").textContent = isLoginMode ? "Восстановление сервисной книжки" : "Регистрация автовладельца";
   document.getElementById("auth-submit-btn").textContent = isLoginMode ? "Войти и восстановить данные" : "Создать сервисную книжку";
   document.getElementById("auth-toggle-btn").textContent = isLoginMode ? "Впервые у нас? Зарегистрироваться" : "Уже есть аккаунт / сменил телефон? Войти";
 }
 
-// Приводим телефон к виду 79991234567
-function normalizePhone(raw) {
-  let d = String(raw || "").replace(/\D/g, "");
-  if (d.length === 11 && d.startsWith("8")) d = "7" + d.slice(1);
-  if (d.length === 10) d = "7" + d;
-  return d;
-}
-
-async function ensureAuth() {
-  const auth = window._fb.auth;
-  await auth.authStateReady();          // ждём восстановления сессии
-  if (auth.currentUser) return auth.currentUser;
-  const cred = await window._fb.signInAnonymously(auth);
-  return cred.user;
-}
-
 async function handleAuth() {
   const btn = document.getElementById("auth-submit-btn");
-  const rawPhone = document.getElementById("auth-phone").value.trim();
-  const phone = normalizePhone(rawPhone);
-  const password = document.getElementById("auth-pass").value.trim();
+  if (!window._fb) return alert("Не удалось загрузить службы приложения. Проверьте интернет и обновите страницу.");
 
-  if (phone.length !== 11) return alert("Введите телефон полностью, например 89997704470");
-  if (!password) return alert("Введите кодовое слово");
+  const phone = document.getElementById("auth-phone").value.trim();
+  const password = document.getElementById("auth-pass").value.trim();
+  if (!phone || !password) return alert("Введите телефон и кодовое слово");
+  if (!isLoginMode) {
+    const consent = document.getElementById("auth-consent");
+    if (!consent || !consent.checked) return alert("Для регистрации нужно согласие на обработку персональных данных.");
+  }
 
   btn.disabled = true;
   try {
-    const user = await ensureAuth();
-    const fb = window._fb;
-    const db = fb.db;
-
+    let data;
     if (isLoginMode) {
-      // Ищем и по новому формату, и по тому, как номер ввели (старые аккаунты)
-      const phoneVariants = [...new Set([phone, rawPhone])];
-      const hashed = await sha256(password);
-
-      let snap = await fb.getDocs(fb.query(
-        fb.collection(db, "clients"),
-        fb.where("phone", "in", phoneVariants),
-        fb.where("password", "==", hashed)
-      ));
-
-      // Старые аккаунты, где пароль ещё хранился открытым текстом
-      if (snap.empty) {
-        snap = await fb.getDocs(fb.query(
-          fb.collection(db, "clients"),
-          fb.where("phone", "in", phoneVariants),
-          fb.where("password", "==", password)
-        ));
-        if (!snap.empty) {
-  try { await fb.updateDoc(fb.doc(db, "clients", snap.docs[0].id), { password: hashed }); } catch (_) {}
-}
-      }
-
-      if (snap.empty) return alert("Неверный телефон или кодовое слово");
-
-      const foundDoc = snap.docs[0];
-      const found = foundDoc.data();
-      const foundId = foundDoc.id;
-
-
-      const carsSnap = await fb.getDocs(fb.query(
-        fb.collection(db, "cars"), fb.where("client_id", "==", foundId)
-      ));
-      const cars = carsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      const firstCar = cars[0] || null;
-
-      saveSession({
-        clientId: foundId, name: found.name, phone: found.phone,
-        activeCarId: firstCar ? firstCar.id : "",
-        carModel: firstCar ? firstCar.car_model : (found.car_model || ""),
-        carPlate: firstCar ? firstCar.car_plate : (found.car_plate || ""),
-        carVin: firstCar ? (firstCar.vin || "") : "",
-        carYear: firstCar ? (firstCar.year || "") : "",
-        carEngine: firstCar ? (firstCar.engine_volume || "") : "",
-        subscriptionUntil: found.subscription_until || null,
-      });
-      initApp();
-
+      data = await apiFetch("/auth-login", { phone, password }, false);
     } else {
       const name = document.getElementById("auth-name").value.trim();
       const carModel = document.getElementById("auth-car").value.trim();
       const carPlate = document.getElementById("auth-plate").value.trim();
-
       if (!name || !carModel) return alert("Заполните обязательные поля");
-
-      const phoneVariants = [...new Set([phone, rawPhone])];
-      const dupSnap = await fb.getDocs(fb.query(
-        fb.collection(db, "clients"), fb.where("phone", "in", phoneVariants)
-      ));
-      if (!dupSnap.empty) return alert("Этот телефон уже зарегистрирован. Используйте «Войти».");
-
-      const uid = user.uid;
-      const hashedPassword = await sha256(password);
-
-      await fb.setDoc(fb.doc(db, "clients", uid), {
-        auth_uid: uid, name, car_model: carModel, car_plate: carPlate, phone,
-        password: hashedPassword, current_mileage: 0,
-        subscription_plan: "free", trial_granted_days: 0,
-      });
-
-      const carRef = await fb.addDoc(fb.collection(db, "cars"), {
-        client_id: uid, car_model: carModel, car_plate: carPlate,
-        current_mileage: 0, vin: "", year: "", engine_volume: "",
-      });
-
-      saveSession({
-        clientId: uid, name, phone, activeCarId: carRef.id, carModel, carPlate,
-        carVin: "", carYear: "", carEngine: "", subscriptionUntil: null,
-      });
-      initApp();
+      data = await apiFetch("/auth-register", { phone, password, name, carModel, carPlate, consent: true }, false);
     }
+
+    await window._fb.signInWithCustomToken(window._fb.auth, data.token);
+
+    const p = data.profile;
+    const car = (p.cars && p.cars[0]) || null;
+    saveSession({
+      clientId: p.clientId, name: p.name, phone: p.phone,
+      activeCarId: car ? car.id : "",
+      carModel: car ? car.car_model : "", carPlate: car ? (car.car_plate || "") : "",
+      carVin: car ? (car.vin || "") : "", carYear: car ? (car.year || "") : "",
+      carEngine: car ? (car.engine_volume || "") : "",
+      subscriptionUntil: p.subscriptionUntil,
+    });
+    initApp();
   } catch (e) {
     console.error("handleAuth error", e);
-    alert("Ошибка: " + (e.code || e.message));
+    alert(e.message);
   } finally {
     btn.disabled = false;
   }
@@ -316,10 +265,10 @@ function renderPlansList() {
     div.innerHTML = `
       <div class="row-between">
         <div>
-          <b>${p.title}</b> ${p.badge ? `<span style="background:var(--green); color:#0b0c0e; font-size:11px; padding:2px 8px; border-radius:99px; margin-left:6px; font-weight:700;">${p.badge}</span>` : ""}
-          <div style="font-size:12px; color:var(--muted); margin-top:4px;">Доступ к ИИ-Автомеханику на ${p.months} мес.</div>
+          <b>${escapeHtml(p.title)}</b> ${p.badge ? `<span style="background:var(--green); color:#0b0c0e; font-size:11px; padding:2px 8px; border-radius:99px; margin-left:6px; font-weight:700;">${escapeHtml(p.badge)}</span>` : ""}
+          <div style="font-size:12px; color:var(--muted); margin-top:4px;">Доступ к ИИ-Автомеханику на ${escapeHtml(p.months)} мес.</div>
         </div>
-        <div style="font-size:19px; font-weight:800; color:var(--accent);">${p.price_rub} ₽</div>
+        <div style="font-size:19px; font-weight:800; color:var(--accent);">${escapeHtml(p.price_rub)} ₽</div>
       </div>`;
     div.onclick = () => { selectedPlanId = p.id; renderPlansList(); };
     box.appendChild(div);
@@ -330,18 +279,15 @@ async function startSubscriptionPayment() {
   const cb = document.getElementById("agree-terms-cb");
   if (!cb || !cb.checked) return alert("Поставьте галочку согласия с условиями оферты.");
   if (!state || !state.clientId) return alert("Ошибка сессии. Пожалуйста, войдите заново.");
-  
+
   const btn = document.getElementById("pay-sub-btn");
   btn.disabled = true;
   btn.textContent = "Переход к оплате...";
   try {
-    const r = await fetch(YK_PAYMENT_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ client_id: state.clientId, plan_id: selectedPlanId, return_url: "https://nik6837264807.github.io/creativavto/" }),
+    const data = await apiFetch("/create-yookassa-payment", {
+      plan_id: selectedPlanId,
+      return_url: "https://nik6837264807.github.io/creativavto/",
     });
-    const data = await r.json();
-    if (!r.ok) throw new Error(data.error || "Ошибка оплаты");
     if (data.confirmation_url) { window.location.href = data.confirmation_url; return; }
     throw new Error("Не получена ссылка на оплату");
   } catch (e) { alert("Ошибка: " + e.message); }
@@ -383,17 +329,8 @@ async function askAiMechanic() {
   btn.textContent = "Механик анализирует...";
 
   try {
-    const r = await fetch(YK_AI_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode: "text", prompt, carModel: state.carModel, client_id: state.clientId }),
-    });
-    const textResponse = await r.text();
-    let data;
-    try { data = JSON.parse(textResponse); } catch (parseError) { throw new Error("Сервер вернул некорректный ответ."); }
-    if (!r.ok) throw new Error(data.error || "Ошибка ИИ на сервере");
+    const data = await apiFetch("/ai-mechanic", { mode: "text", prompt, carModel: state.carModel });
     if (!data.reply) throw new Error("Сервер не прислал ответ");
-
     document.getElementById("ai-answer-text").textContent = data.reply;
     document.getElementById("ai-answer-box").classList.remove("hidden");
   } catch (e) { alert("Ошибка ИИ: " + e.message); }
@@ -438,17 +375,8 @@ async function handleDashboardPhoto(event) {
 
   try {
     const imageBase64 = await resizeImageToBase64(file, 1024);
-    const r = await fetch(YK_AI_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode: "dashboard_vision", imageBase64, carModel: state.carModel, client_id: state.clientId }),
-    });
-    const textResponse = await r.text();
-    let data;
-    try { data = JSON.parse(textResponse); } catch (parseError) { throw new Error("Сервер вернул некорректный ответ."); }
-    if (!r.ok) throw new Error(data.error || "Ошибка распознавания");
+    const data = await apiFetch("/ai-mechanic", { mode: "dashboard_vision", imageBase64, carModel: state.carModel });
     if (!data.reply) throw new Error("Сервер не прислал ответ");
-
     document.getElementById("ai-answer-text").textContent = data.reply;
     document.getElementById("ai-answer-box").classList.remove("hidden");
   } catch (e) { alert("Ошибка распознавания фото: " + e.message); }
@@ -484,8 +412,8 @@ async function openGarageModal() {
       div.innerHTML = `
         <div class="row-between">
           <div style="flex:1; cursor:pointer;" class="car-pick-area">
-            <b>${car.car_model}</b> ${car.car_plate ? `(${car.car_plate})` : ""}
-            <div style="font-size:12px; color:var(--muted); margin-top:4px;">Пробег: ${car.current_mileage || 0} км</div>
+            <b>${escapeHtml(car.car_model)}</b> ${car.car_plate ? `(${escapeHtml(car.car_plate)})` : ""}
+            <div style="font-size:12px; color:var(--muted); margin-top:4px;">Пробег: ${escapeHtml(car.current_mileage || 0)} км</div>
             ${hint}
           </div>
           <button class="icon-btn car-transfer-btn" title="Передать авто">📤</button>
@@ -563,21 +491,11 @@ async function transferCar(carId, carModel) {
   if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
   const targetPhone = prompt(`Передача авто «${carModel}».\nВведите телефон нового владельца:`);
   if (!targetPhone) return;
+  if (!confirm(`Передать «${carModel}» вместе со всей сервисной книжкой? Отменить это нельзя.`)) return;
 
   try {
-    const q = window._fb.query(window._fb.collection(window._fb.db, "clients"), window._fb.where("phone", "==", targetPhone.trim()));
-    const snap = await window._fb.getDocs(q);
-    if (snap.empty) return alert("Пользователь с таким номером не найден!");
-
-    const newOwnerId = snap.docs[0].id;
-    if (newOwnerId === state.clientId) return alert("Вы не можете передать машину самому себе!");
-
-    await window._fb.updateDoc(window._fb.doc(window._fb.db, "cars", carId), { client_id: newOwnerId });
-    const recQ = window._fb.query(window._fb.collection(window._fb.db, "service_records"), window._fb.where("car_id", "==", carId));
-    const recSnap = await window._fb.getDocs(recQ);
-    for (const recDoc of recSnap.docs) { await window._fb.updateDoc(recDoc.ref, { client_id: newOwnerId }); }
-    
-    alert(`Авто передано ${snap.docs[0].data().name}!`);
+    await apiFetch("/transfer-car", { car_id: carId, phone: targetPhone.trim() });
+    alert("Авто передано.");
 
     if (state.activeCarId === carId) {
       const newCarsQ = window._fb.query(window._fb.collection(window._fb.db, "cars"), window._fb.where("client_id", "==", state.clientId));
@@ -599,16 +517,18 @@ async function loadServiceBook() {
   list.innerHTML = `<div style="color:var(--muted); padding:8px 0;">Загрузка...</div>`;
 
   try {
+    const fb = window._fb;
     let q;
     if (state.activeCarId) {
-      const carSnap = await window._fb.getDoc(window._fb.doc(window._fb.db, "cars", state.activeCarId));
+      const carSnap = await fb.getDoc(fb.doc(fb.db, "cars", state.activeCarId));
       if (carSnap.exists()) document.getElementById("mileage-input").value = carSnap.data().current_mileage || 0;
-      q = window._fb.query(window._fb.collection(window._fb.db, "service_records"), window._fb.where("car_id", "==", state.activeCarId));
+      // client_id обязателен: без него правила базы запрос не пропустят
+      q = fb.query(fb.collection(fb.db, "service_records"), fb.where("car_id", "==", state.activeCarId), fb.where("client_id", "==", state.clientId));
     } else {
-      q = window._fb.query(window._fb.collection(window._fb.db, "service_records"), window._fb.where("client_id", "==", state.clientId));
+      q = fb.query(fb.collection(fb.db, "service_records"), fb.where("client_id", "==", state.clientId));
     }
 
-    const snap = await window._fb.getDocs(q);
+    const snap = await fb.getDocs(q);
     const records = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.record_date < b.record_date ? 1 : -1));
 
     list.innerHTML = "";
@@ -620,13 +540,13 @@ async function loadServiceBook() {
       div.innerHTML = `
         <div class="row-between">
           <b style="color:${rec.is_official ? "var(--green)" : "var(--text)"}">${rec.is_official ? "✅ Запись СТО CreativAvto" : "Личная заметка"}</b>
-          ${!rec.is_official ? `<button class="icon-btn" style="color:var(--red); font-size:15px;" onclick="deleteRecord('${rec.id}')">🗑️</button>` : "🔒"}
+          ${!rec.is_official ? `<button class="icon-btn" style="color:var(--red); font-size:15px;" aria-label="Удалить запись" onclick="deleteRecord('${escapeHtml(rec.id)}')">🗑️</button>` : "🔒"}
         </div>
-        <div style="font-size:12px; color:var(--muted); margin:6px 0;">Дата: ${rec.record_date} · Пробег: ${rec.mileage} км</div>
-        <div class="pre-text">${rec.description}</div>`;
+        <div style="font-size:12px; color:var(--muted); margin:6px 0;">Дата: ${escapeHtml(rec.record_date)} · Пробег: ${escapeHtml(rec.mileage)} км</div>
+        <div class="pre-text">${escapeHtml(rec.description)}</div>`;
       list.appendChild(div);
     });
-  } catch (e) { list.innerHTML = `<div style="color:var(--red);">Ошибка загрузки: ${e.message}</div>`; }
+  } catch (e) { list.innerHTML = `<div style="color:var(--red);">Ошибка загрузки: ${escapeHtml(e.message)}</div>`; }
 }
 
 function escapeHtml(str) {
@@ -635,30 +555,38 @@ function escapeHtml(str) {
 
 async function exportServiceBookPdf() {
   if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
+  // Окно открываем СРАЗУ по нажатию: после ожидания Safari на iPhone его блокирует
+  const w = window.open("", "_blank");
+  if (!w) return alert("Разрешите открытие всплывающего окна для сохранения PDF");
+  w.document.write("<p style='font-family:Arial;padding:24px'>Готовим сервисную книжку…</p>");
+
   try {
+    const fb = window._fb;
     let q;
-    if (state.activeCarId) q = window._fb.query(window._fb.collection(window._fb.db, "service_records"), window._fb.where("car_id", "==", state.activeCarId));
-    else q = window._fb.query(window._fb.collection(window._fb.db, "service_records"), window._fb.where("client_id", "==", state.clientId));
-    
-    const snap = await window._fb.getDocs(q);
-    const records = snap.docs.map((d) => d.data());
+    if (state.activeCarId) q = fb.query(fb.collection(fb.db, "service_records"), fb.where("car_id", "==", state.activeCarId), fb.where("client_id", "==", state.clientId));
+    else q = fb.query(fb.collection(fb.db, "service_records"), fb.where("client_id", "==", state.clientId));
+
+    const snap = await fb.getDocs(q);
+    const records = snap.docs.map((d) => d.data()).sort((a, b) => (a.record_date < b.record_date ? 1 : -1));
 
     const tableRows = records.length ? records.map((r) => `<tr><td>${escapeHtml(r.record_date)}</td><td>${escapeHtml(r.mileage)} км</td><td>${r.is_official ? "СТО CreativAvto" : "Личная запись"}</td><td>${escapeHtml(r.description).replace(/\n/g, "<br>")}</td></tr>`).join("") : `<tr><td colspan="4">Записей в сервисной книжке пока нет</td></tr>`;
 
-    const w = window.open("", "_blank");
-    if (!w) return alert("Разрешите открытие всплывающего окна для сохранения PDF");
-
+    w.document.open();
     w.document.write(`<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><title>Сервисная книжка — ${escapeHtml(state.carModel)}</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h1{font-size:20px;margin-bottom:4px}p{color:#444;margin-top:0}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #ccc;padding:8px;text-align:left;font-size:13px}th{background:#f3f4f6}</style></head><body><h1>Электронная сервисная книжка — CreativAvto Тамбов</h1><p><b>Владелец:</b> ${escapeHtml(state.name)} (${escapeHtml(state.phone)}) | <b>Автомобиль:</b> ${escapeHtml(state.carModel)} ${escapeHtml(state.carPlate || "")}</p><table><thead><tr><th>Дата</th><th>Пробег</th><th>Источник</th><th>Выполненные работы</th></tr></thead><tbody>${tableRows}</tbody></table><script>window.onload=function(){window.print();};<\/script></body></html>`);
     w.document.close();
-  } catch (e) { alert("Ошибка экспорта: " + e.message); }
+  } catch (e) {
+    try { w.close(); } catch (_) {}
+    alert("Ошибка экспорта: " + e.message);
+  }
 }
 
 async function saveMileage() {
   if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
-  const m = parseInt(document.getElementById("mileage-input").value || "0", 10);
+  if (!state.activeCarId) return alert("Сначала выберите автомобиль в гараже.");
+  const m = parseInt(document.getElementById("mileage-input").value, 10);
+  if (!Number.isFinite(m) || m < 0 || m > 3000000) return alert("Введите пробег числом, например 125000");
   try {
-    if (state.activeCarId) await window._fb.updateDoc(window._fb.doc(window._fb.db, "cars", state.activeCarId), { current_mileage: m });
-    await window._fb.updateDoc(window._fb.doc(window._fb.db, "clients", state.clientId), { current_mileage: m });
+    await window._fb.updateDoc(window._fb.doc(window._fb.db, "cars", state.activeCarId), { current_mileage: m });
     alert("Пробег сохранён.");
   } catch (e) { alert("Ошибка сохранения пробега: " + e.message); }
 }
@@ -736,7 +664,7 @@ async function loadAppointments() {
         ${a.status !== "Готово" && !cancelled ? `<button class="btn btn-danger" style="margin-top:10px; padding:10px;" onclick="cancelAppointment('${a.id}')">Отменить заявку</button>` : ""}`;
       list.appendChild(div);
     });
-  } catch (e) { list.innerHTML = `<div style="color:var(--red);">Ошибка загрузки: ${e.message}</div>`; }
+  } catch (e) { list.innerHTML = `<div style="color:var(--red);">Ошибка загрузки: ${escapeHtml(e.message)}</div>`; }
 }
 
 async function cancelAppointment(id) {
@@ -772,7 +700,7 @@ async function loadMessages() {
       div.innerHTML = `<div style="font-size:12px; font-weight:700; color:var(--accent); margin-bottom:6px;">✉️ Мастер Николай</div><div class="pre-text">${escapeHtml(m.message_text)}</div>`;
       list.appendChild(div);
     });
-  } catch (e) { list.innerHTML = `<div style="color:var(--red);">Ошибка загрузки: ${e.message}</div>`; }
+  } catch (e) { list.innerHTML = `<div style="color:var(--red);">Ошибка загрузки: ${escapeHtml(e.message)}</div>`; }
 }
 
 // ==========================================
@@ -783,13 +711,13 @@ async function saveProfileSettings() {
   if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
   const name = document.getElementById("set-name").value.trim();
   const rawPass = document.getElementById("set-pass").value.trim();
+  if (!name) return alert("Введите имя");
+  if (rawPass && rawPass.length < 4) return alert("Кодовое слово не короче 4 символов");
 
   try {
-    const updateData = { name };
-    if (rawPass) {
-      updateData.password = await sha256(rawPass);
-    }
-    await window._fb.updateDoc(window._fb.doc(window._fb.db, "clients", state.clientId), updateData);
+    await window._fb.updateDoc(window._fb.doc(window._fb.db, "clients", state.clientId), { name });
+    if (rawPass) await apiFetch("/auth-change-password", { new_password: rawPass });
+    document.getElementById("set-pass").value = "";
     saveSession({ name });
     alert("Профиль обновлён!");
     closeSettings();
@@ -798,18 +726,18 @@ async function saveProfileSettings() {
 
 async function logout() {
   try {
-    // Отписываемся от push-уведомлений
-    const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.getSubscription();
+    // Отписываемся от push-уведомлений (getRegistration не зависает, в отличие от .ready)
+    const reg = navigator.serviceWorker ? await navigator.serviceWorker.getRegistration() : null;
+    const sub = reg ? await reg.pushManager.getSubscription() : null;
     if (sub) await sub.unsubscribe();
-    
-    // ВАЖНО: Выходим из Firebase Auth, чтобы "сбросить" старого пользователя
-    await window._fb.auth.signOut();
-  } catch (e) {
-    console.error("Ошибка при выходе:", e);
-  }
-  
-  // Очищаем локальную сессию и перезагружаем страницу
+    // Удаляем сохранённую подписку, пока мы ещё авторизованы
+    if (state && state.clientId) {
+      await window._fb.updateDoc(window._fb.doc(window._fb.db, "clients", state.clientId), { push_subscription: null });
+    }
+  } catch (e) { console.error("logout/push:", e); }
+
+  try { await window._fb.auth.signOut(); } catch (e) { console.error("logout/signOut:", e); }
+
   localStorage.removeItem("creativavto_session");
   location.reload();
 }
@@ -819,6 +747,19 @@ async function logout() {
 // ==========================================
 
 async function initApp() {
+  if (!window._fb) {
+    alert("Не удалось загрузить службы приложения. Проверьте интернет и обновите страницу.");
+    return;
+  }
+  // Старые сессии без подтверждённого входа не пускаем: пусть войдут заново
+  await window._fb.auth.authStateReady();
+  const cu = window._fb.auth.currentUser;
+  if (!state || !cu || cu.uid !== state.clientId) {
+    localStorage.removeItem("creativavto_session");
+    state = null;
+    return; // остаётся экран входа
+  }
+
   document.getElementById("auth-screen").classList.add("hidden");
   document.getElementById("app-shell").classList.remove("hidden");
   updateHeaderCar();

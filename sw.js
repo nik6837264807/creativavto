@@ -1,11 +1,11 @@
-const CACHE_NAME = "creativavto-pwa-v81";
+const CACHE_NAME = "creativavto-pwa-v83";
 const ASSETS = [
   "./",
   "./index.html",
   "./style.css",
   "./app.js",
   "./manifest.json",
-  "./sw.js"
+  "./offer.html"
 ];
 
 self.addEventListener("install", (event) => {
@@ -68,12 +68,14 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("push", (event) => {
   let title = "CreativAvto Тамбов";
   let body = "Новое уведомление от автосервиса";
+  let url = "./";
 
   if (event.data) {
     try {
       const json = event.data.json();
       if (json.title) title = json.title;
       if (json.body) body = json.body;
+      if (json.url) url = json.url;
     } catch (_) {
       body = event.data.text();
     }
@@ -84,6 +86,7 @@ self.addEventListener("push", (event) => {
       body: body,
       icon: "./icon-180.png",
       badge: "./icon-180.png",
+      data: { url: url },
       tag: "creativavto-" + Date.now(),
       renotify: true
     })
@@ -92,10 +95,14 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  event.waitUntil(
-    clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-      if (list.length > 0) return list[0].focus();
-      return clients.openWindow("./");
-    })
-  );
+  const url = (event.notification.data && event.notification.data.url) || "./";
+  event.waitUntil((async () => {
+    const list = await clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (list.length > 0) {
+      const c = list[0];
+      if ("navigate" in c) { try { await c.navigate(url); } catch (_) {} }
+      return c.focus();
+    }
+    return clients.openWindow(url);
+  })());
 });

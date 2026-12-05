@@ -812,6 +812,33 @@ async function shareBothLinks() {
 }
 
 // ==========================================
+// 11. ПРАЙС НА РЕМОНТ (ОТКРЫТИЕ САЙТА)
+// ==========================================
+
+function openStaticPrice() {
+  if (!state || !state.carModel) {
+    return alert("Пожалуйста, выберите автомобиль в гараже.");
+  }
+
+  // Ссылка на твой сайт с прайсом
+  const baseUrl = "https://nik6837264807.github.io/creativavto-price/"; 
+  
+  // Берем марку (первое слово из названия) и год
+  const parts = state.carModel.trim().split(" ");
+  const brand = parts[0] || "";
+  
+  const params = new URLSearchParams({
+    brand: brand,             // Например: "Audi"
+    model: state.carModel,    // Например: "Audi A3"
+    year: state.carYear || "" // Например: "2012"
+  });
+  
+  // Открываем ссылку в новой вкладке
+  const finalUrl = baseUrl + "?" + params.toString();
+  window.open(finalUrl, "_blank");
+}
+
+// ==========================================
 // 10. PUSH-УВЕДОМЛЕНИЯ
 // ==========================================
 

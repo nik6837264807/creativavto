@@ -1,4 +1,4 @@
-const CACHE_NAME = "creativavto-pwa-v85";
+const CACHE_NAME = "creativavto-pwa-v86";
 const ASSETS = [
   "./",
   "./index.html",

@@ -46,7 +46,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 // Адрес вашего сервера (Cloudflare Worker)
-const API_BASE = "https://creativavto-api.nik-chugaev68.workers.dev";
+const API_BASE = "https://d5dpuo0j52d7er2toebt.y1haggxy.apigw.yandexcloud.net";
 
 // Единая функция запросов к серверу. withToken=true добавляет подтверждение входа.
 async function apiFetch(path, body, withToken = true) {

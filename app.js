@@ -876,7 +876,7 @@ async function enableIosPush() {
     if (oldSub) await oldSub.unsubscribe();
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
         // 👇 ОТПРАВЛЯЕМ ПОДПИСКУ НА СЕРВЕР (ВМЕСТО ПРЯМОЙ ЗАПИСИ В FIRESTORE)
-    await apiFetch("/update-push-subscription", { push_subscription: sub.toJSON() });
+    await apiFetch("/update-push-subscription", { push_subscription: JSON.stringify(sub.toJSON()) });
     btn.textContent = "✅ Уведомления включены";
     btn.disabled = false;
     alert("Подписка на уведомления обновлена!");

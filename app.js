@@ -732,7 +732,7 @@ async function logout() {
     if (sub) await sub.unsubscribe();
     // Удаляем сохранённую подписку, пока мы ещё авторизованы
     if (state && state.clientId) {
-      await window._fb.updateDoc(window._fb.doc(window._fb.db, "clients", state.clientId), { push_subscription: null });
+      await apiFetch("/update-push-subscription", { push_subscription: null });
     }
   } catch (e) { console.error("logout/push:", e); }
 
@@ -875,7 +875,8 @@ async function enableIosPush() {
     const oldSub = await reg.pushManager.getSubscription();
     if (oldSub) await oldSub.unsubscribe();
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
-    await window._fb.updateDoc(window._fb.doc(window._fb.db, "clients", state.clientId), { push_subscription: sub.toJSON() });
+        // 👇 ОТПРАВЛЯЕМ ПОДПИСКУ НА СЕРВЕР (ВМЕСТО ПРЯМОЙ ЗАПИСИ В FIRESTORE)
+    await apiFetch("/update-push-subscription", { push_subscription: sub.toJSON() });
     btn.textContent = "✅ Уведомления включены";
     btn.disabled = false;
     alert("Подписка на уведомления обновлена!");

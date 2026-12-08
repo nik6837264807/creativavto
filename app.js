@@ -127,7 +127,12 @@ async function handleAuth() {
       data = await apiFetch("/auth-register", { phone, password, name, carModel, carPlate, consent: true }, false);
     }
 
-    await window._fb.signInWithCustomToken(window._fb.auth, data.token);
+        await window._fb.signInWithCustomToken(window._fb.auth, data.token);
+
+    // 👇 СОХРАНЯЕМ session_id
+    if (data.session_id) {
+      localStorage.setItem("creativavto_session_id", data.session_id);
+    }
 
     const p = data.profile;
     const car = (p.cars && p.cars[0]) || null;
@@ -739,6 +744,7 @@ async function logout() {
   try { await window._fb.auth.signOut(); } catch (e) { console.error("logout/signOut:", e); }
 
   localStorage.removeItem("creativavto_session");
+  localStorage.removeItem("creativavto_session_id");
   location.reload();
 }
 
@@ -752,13 +758,34 @@ async function initApp() {
     return;
   }
   // Старые сессии без подтверждённого входа не пускаем: пусть войдут заново
-  await window._fb.auth.authStateReady();
+    await window._fb.auth.authStateReady();
   const cu = window._fb.auth.currentUser;
   if (!state || !cu || cu.uid !== state.clientId) {
     localStorage.removeItem("creativavto_session");
+    localStorage.removeItem("creativavto_session_id");
     state = null;
     return; // остаётся экран входа
   }
+
+  // 👇 ПРОВЕРЯЕМ session_id
+  try {
+    const docSnap = await window._fb.getDoc(window._fb.doc(window._fb.db, "clients", state.clientId));
+    if (docSnap.exists()) {
+      const serverSessionId = docSnap.data().session_id;
+      const localSessionId = localStorage.getItem("creativavto_session_id");
+      if (serverSessionId && localSessionId && serverSessionId !== localSessionId) {
+        // Кто-то вошел с другого устройства — разлогиниваем
+        alert("Вы вошли в аккаунт с другого устройства. Текущая сессия завершена.");
+        localStorage.removeItem("creativavto_session");
+        localStorage.removeItem("creativavto_session_id");
+        state = null;
+        location.reload();
+        return;
+      }
+    }
+  } catch (e) { console.error("Session check error:", e); }
+
+  document.getElementById("auth-screen").classList.add("hidden");
 
   document.getElementById("auth-screen").classList.add("hidden");
   document.getElementById("app-shell").classList.remove("hidden");

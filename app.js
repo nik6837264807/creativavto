@@ -100,6 +100,7 @@ function toggleAuthMode() {
   document.getElementById("auth-subtitle").textContent = isLoginMode ? "Восстановление сервисной книжки" : "Регистрация автовладельца";
   document.getElementById("auth-submit-btn").textContent = isLoginMode ? "Войти и восстановить данные" : "Создать сервисную книжку";
   document.getElementById("auth-toggle-btn").textContent = isLoginMode ? "Впервые у нас? Зарегистрироваться" : "Уже есть аккаунт / сменил телефон? Войти";
+  document.getElementById("forgot-pass-btn")?.classList.toggle("hidden", !isLoginMode); // 👈 ПОКАЗЫВАЕМ ТОЛЬКО ПРИ ВХОДЕ
 }
 
 async function handleAuth() {
@@ -793,8 +794,6 @@ async function initApp() {
   } catch (e) { console.error("Session check error:", e); }
 
   document.getElementById("auth-screen").classList.add("hidden");
-
-  document.getElementById("auth-screen").classList.add("hidden");
   document.getElementById("app-shell").classList.remove("hidden");
   updateHeaderCar();
   refreshSubscriptionStatus();
@@ -915,4 +914,33 @@ async function enableIosPush() {
     btn.disabled = false;
     alert("Подписка на уведомления обновлена!");
   } catch (e) { alert("Ошибка подписки: " + e.message); btn.disabled = false; btn.textContent = "Включить уведомления"; }
+}
+async function openForgotPassword() {
+  const phone = prompt("Введите ваш номер телефона. Мастер Николай позвонит вам и поможет восстановить доступ:");
+  if (!phone || phone.trim().length < 10) return alert("Введите корректный номер");
+  
+  try {
+    const cleanPhone = phone.trim();
+    // Ищем клиента по телефону
+        const q = window._fb.query(
+      window._fb.collection(window._fb.db, "clients"),
+      window._fb.where("phone", "in", [cleanPhone, "7" + cleanPhone.slice(1), "8" + cleanPhone.slice(1)])
+    );
+    const snap = await window._fb.getDocs(q);
+    
+    if (snap.empty) return alert("Клиент с таким номером не найден");
+    
+    const client = snap.docs[0];
+    const clientName = client.data().name || "Клиент";
+    
+    // Отправляем сообщение мастеру
+    await window._fb.addDoc(window._fb.collection(window._fb.db, "master_messages"), {
+      client_id: client.id,
+      message_text: "🔑 " + clientName + " (" + cleanPhone + ") забыл(а) пароль. Позвоните клиенту и помогите восстановить доступ."
+    });
+    
+    alert("Запрос отправлен мастеру. Он позвонит вам в ближайшее время.");
+  } catch (e) {
+    alert("Ошибка: " + e.message);
+  }
 }

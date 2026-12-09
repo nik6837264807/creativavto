@@ -895,8 +895,8 @@ async function openForgotPassword() {
   
   try {
     const cleanPhone = phone.trim();
-    // Ищем клиента по телефону
-        const q = window._fb.query(
+    // 1. Ищем клиента по телефону
+    const q = window._fb.query(
       window._fb.collection(window._fb.db, "clients"),
       window._fb.where("phone", "in", [cleanPhone, "7" + cleanPhone.slice(1), "8" + cleanPhone.slice(1)])
     );
@@ -907,13 +907,25 @@ async function openForgotPassword() {
     const client = snap.docs[0];
     const clientName = client.data().name || "Клиент";
     
-    // Отправляем сообщение мастеру
-    await window._fb.addDoc(window._fb.collection(window._fb.db, "master_messages"), {
+    // 👇 СОЗДАЁМ ЗАПРОС В password_reset_requests (для красной карточки у мастера)
+    await window._fb.addDoc(window._fb.collection(window._fb.db, "password_reset_requests"), {
       client_id: client.id,
-      message_text: "🔑 " + clientName + " (" + cleanPhone + ") забыл(а) пароль. Позвоните клиенту и помогите восстановить доступ."
+      client_name: clientName,
+      client_phone: cleanPhone,
+      created_at: new Date().toISOString(),
+      status: "Ожидает"
     });
     
-    alert("Запрос отправлен мастеру. Он позвонит вам в ближайшее время.");
+    // 👇 (Опционально) Отправляем пуш мастеру
+    try {
+      await apiFetch("/send-push", {
+        event_type: "NEW_MESSAGE",
+        client_id: client.id,
+        message_text: "🔑 " + clientName + " запросил смену пароля. Откройте приложение мастера."
+      });
+    } catch (_) { /* если пуш не ушёл — не критично */ }
+    
+    alert("Запрос отправлен мастеру. Он установит новый пароль и отправит его вам.");
   } catch (e) {
     alert("Ошибка: " + e.message);
   }

@@ -35,6 +35,10 @@
       <span>Даю согласие на обработку моих персональных данных (имя, телефон, данные автомобиля) на условиях <a href="./offer.html#privacy" target="_blank" style="color:var(--accent); text-decoration:underline;">политики обработки данных</a>.</span>
     </label>
     <button id="auth-submit-btn" class="btn" onclick="handleAuth()">Создать сервисную книжку</button>
+    <button id="auth-submit-btn" class="btn" onclick="handleAuth()">Создать сервисную книжку</button>
+    <button id="auth-toggle-btn" class="btn-link" onclick="toggleAuthMode()">Уже есть аккаунт / сменил телефон? Войти</button>
+    <!-- 👇 НОВАЯ КНОПКА -->
+    <button id="forgot-pass-btn" class="btn-link hidden" onclick="openForgotPassword()">Забыли пароль?</button>
     <button id="auth-toggle-btn" class="btn-link" onclick="toggleAuthMode()">Уже есть аккаунт / сменил телефон? Войти</button>
 
     <div style="margin-top: 24px; font-size: 12px;">

@@ -179,11 +179,12 @@ async function openSettings() {
   document.getElementById("tab-settings").classList.remove("hidden");
   applySubscriptionUi();
 
-  try {
+    try {
     const docSnap = await window._fb.getDoc(window._fb.doc(window._fb.db, "clients", state.clientId));
     if (docSnap.exists()) {
       const cl = docSnap.data();
       document.getElementById("set-name").value = cl.name || "";
+      document.getElementById("set-phone").value = cl.phone || ""; // 👈 ЗАГРУЖАЕМ ТЕЛЕФОН
       document.getElementById("set-pass").value = ""; // Пароль теперь хэширован, не показываем
     }
   } catch (e) { console.error("Ошибка загрузки профиля", e); }
@@ -715,15 +716,21 @@ async function loadMessages() {
 async function saveProfileSettings() {
   if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
   const name = document.getElementById("set-name").value.trim();
+  const phone = document.getElementById("set-phone").value.trim(); // 👈 НОВОЕ
   const rawPass = document.getElementById("set-pass").value.trim();
   if (!name) return alert("Введите имя");
+  if (phone && phone.length < 10) return alert("Некорректный номер телефона");
   if (rawPass && rawPass.length < 4) return alert("Кодовое слово не короче 4 символов");
 
   try {
-    await window._fb.updateDoc(window._fb.doc(window._fb.db, "clients", state.clientId), { name });
+    // 👇 СОХРАНЯЕМ ИМЯ И ТЕЛЕФОН
+    await window._fb.updateDoc(window._fb.doc(window._fb.db, "clients", state.clientId), { 
+      name,
+      phone: phone || state.phone // если телефон пустой — оставляем старый
+    });
     if (rawPass) await apiFetch("/auth-change-password", { new_password: rawPass });
     document.getElementById("set-pass").value = "";
-    saveSession({ name });
+    saveSession({ name, phone: phone || state.phone }); // 👈 ОБНОВЛЯЕМ СЕССИЮ
     alert("Профиль обновлён!");
     closeSettings();
   } catch (e) { alert("Ошибка сохранения профиля: " + e.message); }

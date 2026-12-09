@@ -34,12 +34,10 @@
       <input id="auth-consent" type="checkbox" style="-webkit-appearance:checkbox; appearance:auto; width:20px; height:20px; min-width:20px; padding:0; margin:1px 0 0; flex-shrink:0;" />
       <span>Даю согласие на обработку моих персональных данных (имя, телефон, данные автомобиля) на условиях <a href="./offer.html#privacy" target="_blank" style="color:var(--accent); text-decoration:underline;">политики обработки данных</a>.</span>
     </label>
-    <button id="auth-submit-btn" class="btn" onclick="handleAuth()">Создать сервисную книжку</button>
-    <button id="auth-submit-btn" class="btn" onclick="handleAuth()">Создать сервисную книжку</button>
+        <button id="auth-submit-btn" class="btn" onclick="handleAuth()">Создать сервисную книжку</button>
     <button id="auth-toggle-btn" class="btn-link" onclick="toggleAuthMode()">Уже есть аккаунт / сменил телефон? Войти</button>
-    <!-- 👇 НОВАЯ КНОПКА -->
+    <!-- 👇 КНОПКА «ЗАБЫЛИ ПАРОЛЬ?» -->
     <button id="forgot-pass-btn" class="btn-link hidden" onclick="openForgotPassword()">Забыли пароль?</button>
-    <button id="auth-toggle-btn" class="btn-link" onclick="toggleAuthMode()">Уже есть аккаунт / сменил телефон? Войти</button>
 
     <div style="margin-top: 24px; font-size: 12px;">
       <a href="./offer.html" target="_blank" style="color: var(--muted); text-decoration: underline; text-underline-offset: 3px;">Пользовательское соглашение, тарифы и реквизиты</a>
@@ -197,12 +195,14 @@
           <a href="./offer.html" target="_blank" class="link-primary" style="display:block; text-align:center; font-size:14px; margin-top:8px;">Тарифы, пользовательское соглашение и реквизиты</a>
         </div>
 
-                <div class="card">
-          <input id="set-name" type="text" placeholder="Ваше имя" />
-          <!-- 👇 НОВОЕ ПОЛЕ: ТЕЛЕФОН -->
+                        <div class="card">
+          <div class="bold mb-8">Профиль</div>
+          <p class="muted-text" style="font-size:12.5px; margin-bottom:12px;">Имя и данные авто меняются в «Гараже» (нажмите на авто в шапке)</p>
+          <!-- 👇 ТОЛЬКО ТЕЛЕФОН -->
           <input id="set-phone" type="tel" placeholder="Номер телефона" />
-          <input id="set-pass" type="password" autocomplete="new-password" placeholder="Новый пароль (если хотите сменить)" />
-          <button class="btn" onclick="saveProfileSettings()">Сохранить профиль</button>
+          <button class="btn" onclick="saveProfileSettings()">Сохранить номер</button>
+          <!-- 👇 КНОПКА ВОССТАНОВЛЕНИЯ ПАРОЛЯ -->
+          <button class="btn btn-tonal mt-10" onclick="openForgotPassword()">🔑 Забыли пароль?</button>
         </div>
         <button class="btn btn-danger" onclick="logout()">Выйти из аккаунта</button>
       </section>

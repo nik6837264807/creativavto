@@ -188,6 +188,24 @@ async function saveProfileSettings() {
   } catch (e) { alert("Ошибка сохранения: " + e.message); }
 }
 
+async function openSettings() {
+  if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
+  forceShowPlans = false;
+  [0, 1, 2, 3].forEach((i) => document.getElementById(`tab-${i}`).classList.add("hidden"));
+  document.getElementById("bottom-nav").classList.add("hidden");
+  document.getElementById("tab-settings").classList.remove("hidden");
+  applySubscriptionUi();
+
+  try {
+    const docSnap = await window._fb.getDoc(window._fb.doc(window._fb.db, "clients", state.clientId));
+    if (docSnap.exists()) {
+      const cl = docSnap.data();
+      const phoneEl = document.getElementById("set-phone");
+      if (phoneEl) phoneEl.value = cl.phone || "";
+    }
+  } catch (e) { console.error("Ошибка загрузки профиля", e); }
+}
+
 function closeSettings() {
   forceShowPlans = false;
   switchTab(0);

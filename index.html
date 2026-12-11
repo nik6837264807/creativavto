@@ -30,18 +30,14 @@
     </div>
     <input id="auth-phone" type="tel" placeholder="Номер телефона (8999...)" />
     <input id="auth-pass" type="password" placeholder="Кодовое слово (пароль)" />
-    <label id="consent-row" style="display:flex; align-items:flex-start; gap:10px; margin:2px 0 14px; font-size:12.5px; line-height:1.45; color:var(--text-soft); text-align:left; cursor:pointer;">
-      <input id="auth-consent" type="checkbox" style="-webkit-appearance:checkbox; appearance:auto; width:20px; height:20px; min-width:20px; padding:0; margin:1px 0 0; flex-shrink:0;" />
-      <span>Даю согласие на обработку моих персональных данных (имя, телефон, данные автомобиля) на условиях <a href="./offer.html#privacy" target="_blank" style="color:var(--accent); text-decoration:underline;">политики обработки данных</a>.</span>
+        <label id="consent-row" style="display:flex; align-items:center; gap:10px; margin:4px 0 16px; font-size:12.5px; line-height:1.4; color:var(--text-soft); text-align:left; cursor:pointer;">
+      <input id="auth-consent" type="checkbox" style="-webkit-appearance:checkbox; appearance:auto; width:18px; height:18px; min-width:18px; padding:0; margin:0; flex-shrink:0; accent-color:var(--accent);" />
+      <span>Согласен на <a href="./offer.html#privacy" target="_blank" style="color:var(--accent); text-decoration:underline;">обработку данных</a> и принимаю <a href="./offer.html" target="_blank" style="color:var(--accent); text-decoration:underline;">условия сервиса</a></span>
     </label>
-        <button id="auth-submit-btn" class="btn" onclick="handleAuth()">Создать сервисную книжку</button>
+    <button id="auth-submit-btn" class="btn" onclick="handleAuth()">Создать сервисную книжку</button>
     <button id="auth-toggle-btn" class="btn-link" onclick="toggleAuthMode()">Уже есть аккаунт / сменил телефон? Войти</button>
     <!-- 👇 КНОПКА «ЗАБЫЛИ ПАРОЛЬ?» -->
     <button id="forgot-pass-btn" class="btn-link hidden" onclick="openForgotPassword()">Забыли пароль?</button>
-
-    <div style="margin-top: 24px; font-size: 12px;">
-      <a href="./offer.html" target="_blank" style="color: var(--muted); text-decoration: underline; text-underline-offset: 3px;">Пользовательское соглашение, тарифы и реквизиты</a>
-    </div>
   </div>
 
   <!-- ОСНОВНОЙ ИНТЕРФЕЙС -->
@@ -280,9 +276,8 @@
   </div>
 
   <!-- ПОДВАЛ -->
-  <footer style="text-align: center; padding: 24px 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--glass-border); margin-top: 40px;">
-    <div style="margin-bottom: 8px;">© CreativAvto Тамбов. Плательщик НПД.</div>
-    <a href="./offer.html" target="_blank" style="color: var(--accent); text-decoration: underline; text-underline-offset: 3px;">Пользовательское соглашение, тарифы и реквизиты</a>
+    <footer style="margin-top: 24px; padding: 12px 16px 20px; text-align: center; font-size: 11px; color: var(--muted); opacity: 0.75;">
+    © CreativAvto Тамбов · <a href="./offer.html" target="_blank" style="color: var(--muted); text-decoration: underline;">Оферта и реквизиты</a>
   </footer>
 
   <!-- FIREBASE SDK -->
@@ -306,6 +301,6 @@
 
         window._fb = { auth, db, signInAnonymously, signInWithCustomToken, onAuthStateChanged, collection, query, where, getDocs, addDoc, setDoc, doc, updateDoc, deleteDoc, getDoc };
   </script>
-  <script src="./app.js?v=96" defer></script>
+  <script src="./app.js?v=97" defer></script>
 </body>
 </html>

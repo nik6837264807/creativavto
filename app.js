@@ -614,19 +614,6 @@ async function saveMileage() {
   } catch (e) { alert("Ошибка сохранения пробега: " + e.message); }
 }
 
-async function addPersonalNote() {
-  if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
-  const text = prompt("Что сделали по автомобилю?");
-  if (!text) return;
-  const mileage = parseInt(document.getElementById("mileage-input").value || "0", 10);
-  const today = new Date().toISOString().split("T")[0];
-
-  try {
-    await window._fb.addDoc(window._fb.collection(window._fb.db, "service_records"), { client_id: state.clientId, car_id: state.activeCarId || null, record_date: today, mileage, description: text.trim(), is_official: false });
-    loadServiceBook();
-  } catch (e) { alert("Ошибка добавления записи: " + e.message); }
-}
-
 async function deleteRecord(id) {
   try {
     await window._fb.deleteDoc(window._fb.doc(window._fb.db, "service_records", id));
@@ -935,7 +922,12 @@ async function openForgotPassword() {
       status: "Ожидает"
     });
     
-    // 👇 (Опционально) Отправляем пуш мастеру
+        // 👇 ОТПРАВЛЯЕМ ПУШ МАСТЕРУ
+    try {
+      await apiFetch("/send-push-to-master", {
+        message_text: "🔑 " + clientName + " (" + cleanPhone + ") запросил смену пароля. Откройте «Заявки»."
+      });
+    } catch (_) { /* если пуш не ушёл — не критично */ }
     
     alert("Запрос отправлен мастеру. Он установит новый пароль и отправит его вам.");
   } catch (e) {

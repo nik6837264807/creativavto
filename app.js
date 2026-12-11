@@ -717,6 +717,24 @@ async function loadMessages() {
 // 8. НАСТРОЙКИ И ПРОФИЛЬ
 // ==========================================
 
+async function saveProfile() {
+  if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
+  const phoneEl = document.getElementById("set-phone");
+  if (!phoneEl) return;
+  const newPhone = phoneEl.value.trim();
+  if (newPhone.replace(/\D/g, "").length < 10) return alert("Введите корректный номер телефона");
+
+  try {
+    await window._fb.updateDoc(window._fb.doc(window._fb.db, "clients", state.clientId), {
+      phone: newPhone
+    });
+    saveSession({ phone: newPhone });
+    alert("Номер телефона обновлён ✅");
+  } catch (e) {
+    alert("Ошибка сохранения: " + e.message);
+  }
+}
+
 async function logout() {
   try {
     // Отписываемся от push-уведомлений (getRegistration не зависает, в отличие от .ready)
@@ -896,39 +914,13 @@ async function enableIosPush() {
   } catch (e) { alert("Ошибка подписки: " + e.message); btn.disabled = false; btn.textContent = "Включить уведомления"; }
 }
 async function openForgotPassword() {
-  const phone = prompt("Введите ваш номер телефона. Мастер Николай позвонит вам и поможет восстановить доступ:");
-  if (!phone || phone.trim().length < 10) return alert("Введите корректный номер");
-  
+  const phone = prompt("Введите ваш номер телефона. Мастер Николай установит новый пароль и отправит его вам:");
+  if (!phone || phone.trim().replace(/\D/g, "").length < 10) {
+    return alert("Введите корректный номер телефона");
+  }
+
   try {
-    const cleanPhone = phone.trim();
-    // 1. Ищем клиента по телефону
-    const q = window._fb.query(
-      window._fb.collection(window._fb.db, "clients"),
-      window._fb.where("phone", "in", [cleanPhone, "7" + cleanPhone.slice(1), "8" + cleanPhone.slice(1)])
-    );
-    const snap = await window._fb.getDocs(q);
-    
-    if (snap.empty) return alert("Клиент с таким номером не найден");
-    
-    const client = snap.docs[0];
-    const clientName = client.data().name || "Клиент";
-    
-    // 👇 СОЗДАЁМ ЗАПРОС В password_reset_requests (для красной карточки у мастера)
-    await window._fb.addDoc(window._fb.collection(window._fb.db, "password_reset_requests"), {
-      client_id: client.id,
-      client_name: clientName,
-      client_phone: cleanPhone,
-      created_at: new Date().toISOString(),
-      status: "Ожидает"
-    });
-    
-        // 👇 ОТПРАВЛЯЕМ ПУШ МАСТЕРУ
-    try {
-      await apiFetch("/send-push-to-master", {
-        message_text: "🔑 " + clientName + " (" + cleanPhone + ") запросил смену пароля. Откройте «Заявки»."
-      });
-    } catch (_) { /* если пуш не ушёл — не критично */ }
-    
+    await apiFetch("/forgot-password", { phone: phone.trim() }, false);
     alert("Запрос отправлен мастеру. Он установит новый пароль и отправит его вам.");
   } catch (e) {
     alert("Ошибка: " + e.message);

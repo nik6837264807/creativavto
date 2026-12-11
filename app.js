@@ -172,20 +172,21 @@ function switchTab(idx) {
   if (idx === 3) { loadMessages(); syncPushButtonState(); }
 }
 
-async function saveProfileSettings() {
+async function addPersonalNote() {
   if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
-  const phone = document.getElementById("set-phone").value.trim();
-  if (!phone || phone.length < 10) return alert("Введите корректный номер телефона");
+  const text = prompt("Что сделали по автомобилю?");
+  if (!text) return;
+  // 👇 ДОБАВЛЯЕМ ЗАПРОС ПРОБЕГА
+  const mileageInput = prompt("Введите пробег на момент ремонта (км):", document.getElementById("mileage-input").value || "0");
+  if (mileageInput === null) return; // отмена
+  const mileage = parseInt(mileageInput || "0", 10);
+  if (!Number.isFinite(mileage) || mileage < 0) return alert("Некорректный пробег");
+  const today = new Date().toISOString().split("T")[0];
 
   try {
-    // 👇 СОХРАНЯЕМ ТОЛЬКО ТЕЛЕФОН
-    await window._fb.updateDoc(window._fb.doc(window._fb.db, "clients", state.clientId), { 
-      phone: phone 
-    });
-    saveSession({ phone });
-    alert("Номер телефона обновлён!");
-    closeSettings();
-  } catch (e) { alert("Ошибка сохранения: " + e.message); }
+    await window._fb.addDoc(window._fb.collection(window._fb.db, "service_records"), { client_id: state.clientId, car_id: state.activeCarId || null, record_date: today, mileage, description: text.trim(), is_official: false });
+    loadServiceBook();
+  } catch (e) { alert("Ошибка добавления записи: " + e.message); }
 }
 
 async function openSettings() {
@@ -935,13 +936,6 @@ async function openForgotPassword() {
     });
     
     // 👇 (Опционально) Отправляем пуш мастеру
-    try {
-      await apiFetch("/send-push", {
-        event_type: "NEW_MESSAGE",
-        client_id: client.id,
-        message_text: "🔑 " + clientName + " запросил смену пароля. Откройте приложение мастера."
-      });
-    } catch (_) { /* если пуш не ушёл — не критично */ }
     
     alert("Запрос отправлен мастеру. Он установит новый пароль и отправит его вам.");
   } catch (e) {

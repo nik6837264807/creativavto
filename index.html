@@ -191,7 +191,7 @@
           <a href="./offer.html" target="_blank" class="link-primary" style="display:block; text-align:center; font-size:14px; margin-top:8px;">Тарифы, пользовательское соглашение и реквизиты</a>
         </div>
 
-                        <div class="card">
+                                <div class="card">
           <div class="bold mb-8">Профиль</div>
           <p class="muted-text" style="font-size:12.5px; margin-bottom:12px;">Имя и данные авто меняются в «Гараже» (нажмите на авто в шапке)</p>
           <!-- 👇 ТОЛЬКО ТЕЛЕФОН -->
@@ -200,6 +200,9 @@
           <!-- 👇 КНОПКА ВОССТАНОВЛЕНИЯ ПАРОЛЯ -->
           <button class="btn btn-tonal mt-10" onclick="openForgotPassword()">🔑 Забыли пароль?</button>
         </div>
+
+        <button class="btn btn-tonal mb-12" onclick="openSupportModal()">💬 Поддержка</button>
+
         <button class="btn btn-danger" onclick="logout()">Выйти из аккаунта</button>
       </section>
     </main>
@@ -278,7 +281,22 @@
   <!-- ПОДВАЛ -->
     <footer style="margin-top: 24px; padding: 12px 16px 20px; text-align: center; font-size: 11px; color: var(--muted); opacity: 0.75;">
     © CreativAvto Тамбов · <a href="./offer.html" target="_blank" style="color: var(--muted); text-decoration: underline;">Оферта и реквизиты</a>
-  </footer>
+    <!-- МОДАЛЬНОЕ ОКНО: ПОДДЕРЖКА -->
+  <div id="support-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeSupportModal()">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="row-between mb-12">
+        <h3>💬 Поддержка</h3>
+        <button class="icon-btn" onclick="closeSupportModal()" aria-label="Закрыть">✕</button>
+      </div>
+      <p class="muted-text" style="margin-bottom:12px;">
+        Опишите проблему или задайте вопрос. Мастер Николай получит сообщение и ответит вам.
+      </p>
+      <textarea id="support-text" rows="4" placeholder="Ваше сообщение..."></textarea>
+      <button id="support-send-btn" class="btn" onclick="sendSupportMessage()">Отправить</button>
+      <button class="btn btn-tonal mt-10" onclick="closeSupportModal()">Отмена</button>
+    </div>
+  </div>
+    </footer>
 
   <!-- FIREBASE SDK -->
   <script type="module">

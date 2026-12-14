@@ -926,3 +926,54 @@ async function openForgotPassword() {
     alert("Ошибка: " + e.message);
   }
 }
+// ==========================================
+// 12. ПОДДЕРЖКА (сообщение мастеру)
+// ==========================================
+
+function openSupportModal() {
+  if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
+  const el = document.getElementById("support-text");
+  if (el) el.value = "";
+  document.getElementById("support-modal").classList.remove("hidden");
+}
+
+function closeSupportModal() {
+  document.getElementById("support-modal").classList.add("hidden");
+}
+
+async function sendSupportMessage() {
+  if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
+  const textEl = document.getElementById("support-text");
+  const btn = document.getElementById("support-send-btn");
+  const text = textEl.value.trim();
+  if (!text) return alert("Введите текст сообщения");
+
+  btn.disabled = true;
+  btn.textContent = "Отправка...";
+
+  try {
+    // 1. Сохраняем сообщение в master_messages (как обычное сообщение клиенту)
+    await window._fb.addDoc(window._fb.collection(window._fb.db, "master_messages"), {
+      client_id: state.clientId,
+      message_text: text,
+    });
+
+    // 2. Отправляем пуш мастеру
+    try {
+      await apiFetch("/send-push-to-master", {
+        message_text: `💬 Поддержка от ${state.name || "Клиента"} (${state.phone || ""}): ${text}`,
+      });
+    } catch (_) {
+      // пуш не ушёл — не критично, сообщение в базе есть
+    }
+
+    alert("Сообщение отправлено мастеру!");
+    textEl.value = "";
+    closeSupportModal();
+  } catch (e) {
+    alert("Ошибка: " + e.message);
+  }
+
+  btn.disabled = false;
+  btn.textContent = "Отправить";
+}

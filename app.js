@@ -121,11 +121,12 @@ async function handleAuth() {
     if (isLoginMode) {
       data = await apiFetch("/auth-login", { phone, password }, false);
     } else {
-      const name = document.getElementById("auth-name").value.trim();
+            const name = document.getElementById("auth-name").value.trim();
       const carModel = document.getElementById("auth-car").value.trim();
       const carPlate = document.getElementById("auth-plate").value.trim();
+      const vinRaw = (document.getElementById("auth-vin")?.value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 17);
       if (!name || !carModel) return alert("Заполните обязательные поля");
-      data = await apiFetch("/auth-register", { phone, password, name, carModel, carPlate, consent: true }, false);
+      data = await apiFetch("/auth-register", { phone, password, name, carModel, carPlate, vin: vinRaw, consent: true }, false);
     }
 
         await window._fb.signInWithCustomToken(window._fb.auth, data.token);
@@ -184,7 +185,15 @@ async function addPersonalNote() {
   const today = new Date().toISOString().split("T")[0];
 
   try {
-    await window._fb.addDoc(window._fb.collection(window._fb.db, "service_records"), { client_id: state.clientId, car_id: state.activeCarId || null, record_date: today, mileage, description: text.trim(), is_official: false });
+        await window._fb.addDoc(window._fb.collection(window._fb.db, "service_records"), {
+      client_id: state.clientId,
+      car_id: state.activeCarId || null,
+      vin: (state.carVin || "").toUpperCase(),
+      record_date: today,
+      mileage,
+      description: text.trim(),
+      is_official: false
+    });
     loadServiceBook();
   } catch (e) { alert("Ошибка добавления записи: " + e.message); }
 }
@@ -480,9 +489,11 @@ async function saveCarSettings() {
   if (!model || !vin || !year || !engine) return alert("Заполните обязательные поля: марка/модель, VIN, год, объём двигателя.");
   if (vin.length !== 17) return alert("VIN должен содержать ровно 17 символов.");
 
-  try {
+    try {
     await window._fb.updateDoc(window._fb.doc(window._fb.db, "cars", state.activeCarId), { car_model: model, vin, year, car_plate: plate, engine_volume: engine });
     saveSession({ carModel: model, carVin: vin, carYear: year, carPlate: plate, carEngine: engine });
+    // Upsert в глобальную базу vehicles
+    await upsertVehicleFromCar({ car_model: model, vin, year, car_plate: plate, engine_volume: engine });
     updateHeaderCar();
     closeCarSettingsModal();
     openGarageModal();
@@ -496,17 +507,52 @@ function selectCar(car) {
   loadServiceBook();
 }
 
+async function upsertVehicleFromCar(car) {
+  // Upsert в глобальную базу vehicles по VIN (если VIN есть)
+  const vin = String(car.vin || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 17);
+  if (!vin || !state?.clientId) return;
+  const fb = window._fb;
+  try {
+    const ref = fb.doc(fb.db, "vehicles", vin);
+    const nowIso = new Date().toISOString();
+    const existing = await fb.getDoc(ref);
+    const base = existing.exists() ? existing.data() : {};
+    await fb.setDoc(ref, {
+      vin,
+      car_plate: car.car_plate || base.car_plate || "",
+      car_model: car.car_model || base.car_model || "",
+      year: car.year || base.year || "",
+      engine_volume: car.engine_volume || base.engine_volume || "",
+      owner_client_id: state.clientId,
+      created_at: base.created_at || nowIso,
+      updated_at: nowIso,
+    }, { merge: true });
+  } catch (e) { console.warn("vehicles upsert failed", e); }
+}
+
 async function addCarToGarage() {
   if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
   const model = document.getElementById("new-car-model").value.trim();
   const plate = document.getElementById("new-car-plate").value.trim();
-  if (!model) return;
+  const vin = (document.getElementById("new-car-vin")?.value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 17);
+  const year = (document.getElementById("new-car-year")?.value || "").trim();
+  const engine = (document.getElementById("new-car-engine")?.value || "").trim();
+  if (!model) return alert("Введите марку и модель");
 
   try {
-    const carRef = await window._fb.addDoc(window._fb.collection(window._fb.db, "cars"), { client_id: state.clientId, car_model: model, car_plate: plate, current_mileage: 0, vin: "", year: "", engine_volume: "" });
+    const carRef = await window._fb.addDoc(window._fb.collection(window._fb.db, "cars"), {
+      client_id: state.clientId, car_model: model, car_plate: plate,
+      current_mileage: 0, vin, year, engine_volume: engine
+    });
     document.getElementById("new-car-model").value = "";
     document.getElementById("new-car-plate").value = "";
-    selectCar({ id: carRef.id, car_model: model, car_plate: plate, current_mileage: 0, vin: "", year: "", engine_volume: "" });
+    const vinEl = document.getElementById("new-car-vin"); if (vinEl) vinEl.value = "";
+    const yearEl = document.getElementById("new-car-year"); if (yearEl) yearEl.value = "";
+    const engineEl = document.getElementById("new-car-engine"); if (engineEl) engineEl.value = "";
+
+    const createdCar = { id: carRef.id, car_model: model, car_plate: plate, current_mileage: 0, vin, year, engine_volume: engine };
+    await upsertVehicleFromCar(createdCar);
+    selectCar(createdCar);
   } catch (e) { alert("Ошибка добавления авто: " + e.message); }
 }
 
@@ -539,20 +585,41 @@ async function loadServiceBook() {
   const list = document.getElementById("records-list");
   list.innerHTML = `<div style="color:var(--muted); padding:8px 0;">Загрузка...</div>`;
 
-  try {
+    try {
     const fb = window._fb;
-    let q;
+    let records = [];
+
     if (state.activeCarId) {
       const carSnap = await fb.getDoc(fb.doc(fb.db, "cars", state.activeCarId));
-      if (carSnap.exists()) document.getElementById("mileage-input").value = carSnap.data().current_mileage || 0;
-      // client_id обязателен: без него правила базы запрос не пропустят
-      q = fb.query(fb.collection(fb.db, "service_records"), fb.where("car_id", "==", state.activeCarId), fb.where("client_id", "==", state.clientId));
+      let carVin = state.carVin || "";
+      if (carSnap.exists()) {
+        const c = carSnap.data();
+        document.getElementById("mileage-input").value = c.current_mileage || 0;
+        carVin = (c.vin || carVin || "").toUpperCase();
+      }
+
+      // 1) Записи по car_id + client_id
+      const q1 = fb.query(fb.collection(fb.db, "service_records"), fb.where("car_id", "==", state.activeCarId), fb.where("client_id", "==", state.clientId));
+      const snap1 = await fb.getDocs(q1);
+      records = snap1.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+      // 2) Если есть VIN — добираем записи по VIN (история ТО «за машиной»)
+      if (carVin) {
+        try {
+          const q2 = fb.query(fb.collection(fb.db, "service_records"), fb.where("vin", "==", carVin));
+          const snap2 = await fb.getDocs(q2);
+          const byVin = snap2.docs.map((d) => ({ id: d.id, ...d.data() }));
+          const seen = new Set(records.map(r => r.id));
+          byVin.forEach(r => { if (!seen.has(r.id)) records.push(r); });
+        } catch (e2) { console.warn("vin query failed", e2); }
+      }
     } else {
-      q = fb.query(fb.collection(fb.db, "service_records"), fb.where("client_id", "==", state.clientId));
+      const q = fb.query(fb.collection(fb.db, "service_records"), fb.where("client_id", "==", state.clientId));
+      const snap = await fb.getDocs(q);
+      records = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     }
 
-    const snap = await fb.getDocs(q);
-    const records = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.record_date < b.record_date ? 1 : -1));
+    records.sort((a, b) => (a.record_date < b.record_date ? 1 : -1));
 
     list.innerHTML = "";
     if (records.length === 0) { list.innerHTML = `<div style="color:var(--muted); padding:8px 0;">Записей пока нет</div>`; return; }
@@ -585,12 +652,29 @@ async function exportServiceBookPdf() {
 
   try {
     const fb = window._fb;
-    let q;
-    if (state.activeCarId) q = fb.query(fb.collection(fb.db, "service_records"), fb.where("car_id", "==", state.activeCarId), fb.where("client_id", "==", state.clientId));
-    else q = fb.query(fb.collection(fb.db, "service_records"), fb.where("client_id", "==", state.clientId));
-
-    const snap = await fb.getDocs(q);
-    const records = snap.docs.map((d) => d.data()).sort((a, b) => (a.record_date < b.record_date ? 1 : -1));
+        let records = [];
+    if (state.activeCarId) {
+      const q1 = fb.query(fb.collection(fb.db, "service_records"), fb.where("car_id", "==", state.activeCarId), fb.where("client_id", "==", state.clientId));
+      const snap1 = await fb.getDocs(q1);
+      records = snap1.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const vin = (state.carVin || "").toUpperCase();
+      if (vin) {
+        try {
+          const q2 = fb.query(fb.collection(fb.db, "service_records"), fb.where("vin", "==", vin));
+          const snap2 = await fb.getDocs(q2);
+          const seen = new Set(records.map(r => r.id));
+          snap2.docs.forEach(d => {
+            const r = { id: d.id, ...d.data() };
+            if (!seen.has(r.id)) records.push(r);
+          });
+        } catch (_) {}
+      }
+    } else {
+      const q = fb.query(fb.collection(fb.db, "service_records"), fb.where("client_id", "==", state.clientId));
+      const snap = await fb.getDocs(q);
+      records = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    }
+    records.sort((a, b) => (a.record_date < b.record_date ? 1 : -1));
 
     const tableRows = records.length ? records.map((r) => `<tr><td>${escapeHtml(r.record_date)}</td><td>${escapeHtml(r.mileage)} км</td><td>${r.is_official ? "СТО CreativAvto" : "Личная запись"}</td><td>${escapeHtml(r.description).replace(/\n/g, "<br>")}</td></tr>`).join("") : `<tr><td colspan="4">Записей в сервисной книжке пока нет</td></tr>`;
 
@@ -631,8 +715,16 @@ async function createAppointment() {
   if (!problem) return alert("Опишите проблему");
 
   try {
-    await window._fb.addDoc(window._fb.collection(window._fb.db, "appointments"), {
-      client_id: state.clientId, car_id: state.activeCarId || null, client_name: state.name, car_model: state.carModel, car_plate: state.carPlate, client_phone: state.phone, problem_description: problem, status: "Ожидает ответа мастера",
+        await window._fb.addDoc(window._fb.collection(window._fb.db, "appointments"), {
+      client_id: state.clientId,
+      car_id: state.activeCarId || null,
+      vin: (state.carVin || "").toUpperCase(),
+      client_name: state.name,
+      car_model: state.carModel,
+      car_plate: state.carPlate,
+      client_phone: state.phone,
+      problem_description: problem,
+      status: "Ожидает ответа мастера",
     });
     document.getElementById("problem-input").value = "";
     alert("Заявка отправлена мастеру!");

@@ -23,10 +23,11 @@
     <h2>CreativAvto</h2>
     <p id="auth-subtitle" class="muted-text">Регистрация автовладельца</p>
 
-    <div id="reg-fields">
+        <div id="reg-fields">
       <input id="auth-name" type="text" placeholder="Ваше имя" />
       <input id="auth-car" type="text" placeholder="Марка и модель авто" />
       <input id="auth-plate" type="text" placeholder="Госномер (необязательно)" />
+      <input id="auth-vin" type="text" placeholder="VIN (необязательно, 17 символов)" maxlength="17" style="text-transform:uppercase;" />
     </div>
     <input id="auth-phone" type="tel" placeholder="Номер телефона (8999...)" />
     <input id="auth-pass" type="password" placeholder="Кодовое слово (пароль)" />
@@ -223,9 +224,12 @@
         <button class="icon-btn" onclick="closeGarageModal()" aria-label="Закрыть">✕</button>
       </div>
       <div id="garage-list"></div>
-      <hr class="divider" />
+            <hr class="divider" />
       <input id="new-car-model" type="text" placeholder="Марка и модель нового авто" />
       <input id="new-car-plate" type="text" placeholder="Госномер (необязательно)" />
+      <input id="new-car-vin" type="text" placeholder="VIN (необязательно, 17 символов)" maxlength="17" style="text-transform:uppercase;" />
+      <input id="new-car-year" type="text" placeholder="Год выпуска (необязательно)" inputmode="numeric" maxlength="4" />
+      <input id="new-car-engine" type="text" placeholder="Объём двигателя, л (необязательно)" inputmode="decimal" />
       <button class="btn" onclick="addCarToGarage()">Добавить машину</button>
     </div>
   </div>

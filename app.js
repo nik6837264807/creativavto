@@ -883,6 +883,23 @@ async function initApp() {
     }
   } catch (e) { console.error("Session check error:", e); }
 
+    // Подтягиваем VIN/год/объём активного авто, если в сессии их нет (старые сессии)
+  if (state && state.activeCarId && !state.carVin) {
+    try {
+      const carSnap = await window._fb.getDoc(window._fb.doc(window._fb.db, "cars", state.activeCarId));
+      if (carSnap.exists()) {
+        const c = carSnap.data();
+        saveSession({
+          carModel: c.car_model || state.carModel || "",
+          carPlate: c.car_plate || state.carPlate || "",
+          carVin: c.vin || "",
+          carYear: c.year || "",
+          carEngine: c.engine_volume || "",
+        });
+      }
+    } catch (_) {}
+  }
+
   document.getElementById("auth-screen").classList.add("hidden");
   document.getElementById("app-shell").classList.remove("hidden");
   updateHeaderCar();

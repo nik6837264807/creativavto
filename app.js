@@ -167,7 +167,7 @@ function switchTab(idx) {
   document.getElementById("tab-settings")?.classList.add("hidden");
   document.getElementById("bottom-nav")?.classList.remove("hidden");
 
-  if (idx === 0) refreshSubscriptionStatus();
+  if (idx === 0) { refreshSubscriptionStatus(); loadNextToUnread(); }
   if (idx === 1) loadServiceBook();
   if (idx === 2) loadAppointments();
   if (idx === 3) { loadMessages(); syncPushButtonState(); }
@@ -902,8 +902,9 @@ async function initApp() {
 
   document.getElementById("auth-screen").classList.add("hidden");
   document.getElementById("app-shell").classList.remove("hidden");
-  updateHeaderCar();
+    updateHeaderCar();
   refreshSubscriptionStatus();
+  loadNextToUnread();
 
   try {
     const params = new URLSearchParams(location.search);
@@ -1085,4 +1086,76 @@ async function sendSupportMessage() {
 
   btn.disabled = false;
   btn.textContent = "Отправить";
+}
+
+// ==========================================
+// 13. СЛЕДУЮЩЕЕ ТО И SOS
+// ==========================================
+
+var nextToUnread = 0;
+
+async function loadNextToUnread() {
+  if (!state || !state.clientId) return;
+  try {
+    const fb = window._fb;
+    const q = fb.query(fb.collection(fb.db, "master_messages"), fb.where("client_id", "==", state.clientId));
+    const snap = await fb.getDocs(q);
+    const msgs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const estimates = msgs.filter(m => String(m.message_text || "").startsWith("Смета от"));
+    nextToUnread = estimates.filter(m => !m.read_by_client).length;
+    const btn = document.getElementById("next-to-btn");
+    if (btn) btn.classList.toggle("attention", nextToUnread > 0);
+  } catch (e) { console.warn("loadNextToUnread", e); }
+}
+
+async function openNextTo() {
+  if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
+  document.getElementById("next-to-modal").classList.remove("hidden");
+  const list = document.getElementById("next-to-list");
+  list.innerHTML = `<div style="color:var(--muted); padding:8px 0;">Загрузка...</div>`;
+  try {
+    const fb = window._fb;
+    const q = fb.query(fb.collection(fb.db, "master_messages"), fb.where("client_id", "==", state.clientId));
+    const snap = await fb.getDocs(q);
+    const msgs = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .filter(m => String(m.message_text || "").startsWith("Смета от"))
+      .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+
+    if (!msgs.length) {
+      list.innerHTML = `<div style="color:var(--muted); padding:12px 0;">Пока нет смет от мастера.</div>`;
+      return;
+    }
+
+    list.innerHTML = "";
+    msgs.forEach(m => {
+      const div = document.createElement("div");
+      div.className = "card card-blue";
+      div.innerHTML = `
+        <div style="font-size:12px; font-weight:700; color:var(--accent); margin-bottom:6px;">📋 Смета от мастера</div>
+        <div class="pre-text">${escapeHtml(m.message_text)}</div>
+      `;
+      list.appendChild(div);
+
+      if (!m.read_by_client) {
+        window._fb.updateDoc(window._fb.doc(window._fb.db, "master_messages", m.id), { read_by_client: true }).catch(() => {});
+      }
+    });
+
+    nextToUnread = 0;
+    document.getElementById("next-to-btn")?.classList.remove("attention");
+  } catch (e) {
+    list.innerHTML = `<div style="color:var(--red);">Ошибка загрузки: ${escapeHtml(e.message)}</div>`;
+  }
+}
+
+function closeNextTo() {
+  document.getElementById("next-to-modal").classList.add("hidden");
+}
+
+function openSosModal() {
+  document.getElementById("sos-modal").classList.remove("hidden");
+}
+
+function closeSosModal() {
+  document.getElementById("sos-modal").classList.add("hidden");
 }

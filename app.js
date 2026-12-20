@@ -915,12 +915,17 @@ async function initApp() {
   try {
     const docSnap = await window._fb.getDoc(window._fb.doc(window._fb.db, "service_info", "1"));
     if (docSnap.exists()) {
-      const info = docSnap.data();
-      document.getElementById("sto-address-link").textContent = `📍 ${info.address}`;
-      const phoneEl = document.getElementById("sto-phone-link");
-      phoneEl.textContent = `📞 Мастер Николай: ${info.phone}`;
-      phoneEl.href = `tel:${info.phone}`;
-    }
+  const info = docSnap.data();
+  document.getElementById("sto-address-link").textContent = `📍 ${info.address}`;
+  const phoneEl = document.getElementById("sto-phone-link");
+  phoneEl.textContent = `📞 Мастер Николай: ${info.phone}`;
+  phoneEl.href = `tel:${info.phone}`;
+
+  const sosService = document.getElementById("sos-service-btn");
+  if (sosService && info.sos_service_phone) sosService.href = "tel:" + String(info.sos_service_phone).replace(/[^\d+]/g, "");
+  const sosEvac = document.getElementById("sos-evac-btn");
+  if (sosEvac && info.sos_evac_phone) sosEvac.href = "tel:" + String(info.sos_evac_phone).replace(/[^\d+]/g, "");
+}
   } catch (e) { console.error("Ошибка загрузки контактов СТО", e); }
 }
 

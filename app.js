@@ -1102,7 +1102,7 @@ async function loadNextToUnread() {
     const snap = await fb.getDocs(q);
     const msgs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     const estimates = msgs.filter(m => String(m.message_text || "").startsWith("Смета от"));
-    nextToUnread = estimates.filter(m => !m.read_by_client).length;
+    nextToUnread = estimates.filter(m => m.read_by_client !== true).length;
     const btn = document.getElementById("next-to-btn");
     if (btn) btn.classList.toggle("attention", nextToUnread > 0);
   } catch (e) { console.warn("loadNextToUnread", e); }
@@ -1127,6 +1127,7 @@ async function openNextTo() {
     }
 
     list.innerHTML = "";
+    const unread = msgs.filter(m => m.read_by_client !== true);
     msgs.forEach(m => {
       const div = document.createElement("div");
       div.className = "card card-blue";
@@ -1135,11 +1136,13 @@ async function openNextTo() {
         <div class="pre-text">${escapeHtml(m.message_text)}</div>
       `;
       list.appendChild(div);
-
-      if (!m.read_by_client) {
-        window._fb.updateDoc(window._fb.doc(window._fb.db, "master_messages", m.id), { read_by_client: true }).catch(() => {});
-      }
     });
+
+    for (const m of unread) {
+      try {
+        await window._fb.updateDoc(window._fb.doc(window._fb.db, "master_messages", m.id), { read_by_client: true });
+      } catch (_) {}
+    }
 
     nextToUnread = 0;
     document.getElementById("next-to-btn")?.classList.remove("attention");

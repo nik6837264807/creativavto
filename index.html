@@ -76,10 +76,16 @@
               <span class="bw-icon">💰</span> Прайс на ремонт авто
             </button>
 
-            <button class="btn btn-outline-dark" onclick="document.getElementById('dash-file').click()">
+                        <button class="btn btn-outline-dark" onclick="document.getElementById('dash-file').click()">
               <span class="bw-icon">📸</span> Расшифровать значки приборки
             </button>
             <input id="dash-file" type="file" accept="image/*" class="hidden" onchange="handleDashboardPhoto(event)" />
+          </div>
+
+          <!-- Кнопки SOS и Следующее ТО -->
+          <div class="floating-actions">
+            <button id="sos-btn" class="sos-btn" onclick="openSosModal()">SOS</button>
+            <button id="next-to-btn" class="next-to-btn" onclick="openNextTo()">Следующее ТО</button>
           </div>
 
           <div id="diagnost-chat" class="hidden">
@@ -214,6 +220,31 @@
       <button class="nav-item" onclick="switchTab(2)"><div>📅</div>Заявки</button>
       <button class="nav-item" onclick="switchTab(3)"><div>🔔</div>Уведомления</button>
     </nav>
+  </div>
+
+  <!-- МОДАЛКА: СЛЕДУЮЩЕЕ ТО -->
+  <div id="next-to-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeNextTo()">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="row-between mb-12">
+        <h3>Следующее ТО</h3>
+        <button class="icon-btn" onclick="closeNextTo()" aria-label="Закрыть">✕</button>
+      </div>
+      <div id="next-to-list"></div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: SOS -->
+  <div id="sos-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeSosModal()">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="row-between mb-12">
+        <h3>🚨 SOS</h3>
+        <button class="icon-btn" onclick="closeSosModal()" aria-label="Закрыть">✕</button>
+      </div>
+      <p class="muted-text">Выберите, что вам нужно:</p>
+      <a id="sos-service-btn" class="sos-big-btn" href="tel:89997704470">🔧 Автосервис</a>
+      <a id="sos-evac-btn" class="sos-big-btn" href="tel:89997704470">🚚 Эвакуатор</a>
+      <button class="btn btn-tonal mt-10" onclick="closeSosModal()">Отмена</button>
+    </div>
   </div>
 
   <!-- МОДАЛЬНОЕ ОКНО: МОЙ ГАРАЖ -->

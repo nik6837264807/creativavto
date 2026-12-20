@@ -1248,8 +1248,8 @@ input:focus-visible, textarea:focus-visible { outline: none; }
   bottom: calc(96px + env(safe-area-inset-bottom));
   z-index: 40;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  flex-direction: row;
+  align-items: center;
   gap: 10px;
   pointer-events: none;
 }

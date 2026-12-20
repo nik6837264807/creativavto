@@ -1101,7 +1101,7 @@ async function loadNextToUnread() {
     const q = fb.query(fb.collection(fb.db, "master_messages"), fb.where("client_id", "==", state.clientId));
     const snap = await fb.getDocs(q);
     const msgs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    const estimates = msgs.filter(m => String(m.message_text || "").startsWith("Смета от"));
+    const estimates = msgs.filter(m => m.kind === 'shop_estimate');
     nextToUnread = estimates.filter(m => m.read_by_client !== true).length;
     const btn = document.getElementById("next-to-btn");
     if (btn) btn.classList.toggle("attention", nextToUnread > 0);
@@ -1117,8 +1117,8 @@ async function openNextTo() {
     const fb = window._fb;
     const q = fb.query(fb.collection(fb.db, "master_messages"), fb.where("client_id", "==", state.clientId));
     const snap = await fb.getDocs(q);
-    const msgs = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-      .filter(m => String(m.message_text || "").startsWith("Смета от"))
+        const msgs = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .filter(m => m.kind === 'shop_estimate')
       .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
 
     if (!msgs.length) {

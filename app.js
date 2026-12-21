@@ -1160,8 +1160,18 @@ function closeNextTo() {
   document.getElementById("next-to-modal").classList.add("hidden");
 }
 
-function openSosModal() {
+async function openSosModal() {
   document.getElementById("sos-modal").classList.remove("hidden");
+  try {
+    const snap = await window._fb.getDoc(window._fb.doc(window._fb.db, "service_info", "1"));
+    if (snap.exists()) {
+      const info = snap.data();
+      const sosService = document.getElementById("sos-service-btn");
+      if (sosService && info.sos_service_phone) sosService.href = "tel:" + String(info.sos_service_phone).replace(/[^\d+]/g, "");
+      const sosEvac = document.getElementById("sos-evac-btn");
+      if (sosEvac && info.sos_evac_phone) sosEvac.href = "tel:" + String(info.sos_evac_phone).replace(/[^\d+]/g, "");
+    }
+  } catch (_) {}
 }
 
 function closeSosModal() {

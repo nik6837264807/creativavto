@@ -587,24 +587,20 @@ async function upsertVehicleFromCar(car) {
 async function addCarToGarage() {
   if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
   const model = document.getElementById("new-car-model").value.trim();
-  const plate = document.getElementById("new-car-plate").value.trim();
   const vin = (document.getElementById("new-car-vin")?.value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 17);
   const year = (document.getElementById("new-car-year")?.value || "").trim();
-  const engine = (document.getElementById("new-car-engine")?.value || "").trim();
   if (!model) return alert("Введите марку и модель");
 
   try {
     const carRef = await window._fb.addDoc(window._fb.collection(window._fb.db, "cars"), {
-      client_id: state.clientId, car_model: model, car_plate: plate,
-      current_mileage: 0, vin, year, engine_volume: engine
+      client_id: state.clientId, car_model: model, car_plate: "",
+      current_mileage: 0, vin, year, engine_volume: ""
     });
     document.getElementById("new-car-model").value = "";
-    document.getElementById("new-car-plate").value = "";
     const vinEl = document.getElementById("new-car-vin"); if (vinEl) vinEl.value = "";
     const yearEl = document.getElementById("new-car-year"); if (yearEl) yearEl.value = "";
-    const engineEl = document.getElementById("new-car-engine"); if (engineEl) engineEl.value = "";
 
-    const createdCar = { id: carRef.id, car_model: model, car_plate: plate, current_mileage: 0, vin, year, engine_volume: engine };
+    const createdCar = { id: carRef.id, car_model: model, car_plate: "", current_mileage: 0, vin, year, engine_volume: "" };
     await upsertVehicleFromCar(createdCar);
     selectCar(createdCar);
   } catch (e) { alert("Ошибка добавления авто: " + e.message); }

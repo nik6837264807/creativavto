@@ -251,13 +251,11 @@
         <h3>Мой гараж (профили авто)</h3>
         <button class="icon-btn" onclick="closeGarageModal()" aria-label="Закрыть">✕</button>
       </div>
-      <div id="garage-list"></div>
+            <div id="garage-list"></div>
             <hr class="divider" />
-      <input id="new-car-model" type="text" placeholder="Марка и модель нового авто" />
-      <input id="new-car-plate" type="text" placeholder="Госномер (необязательно)" />
-      <input id="new-car-vin" type="text" placeholder="VIN (необязательно, 17 символов)" maxlength="17" style="text-transform:uppercase;" />
-      <input id="new-car-year" type="text" placeholder="Год выпуска (необязательно)" inputmode="numeric" maxlength="4" />
-      <input id="new-car-engine" type="text" placeholder="Объём двигателя, л (необязательно)" inputmode="decimal" />
+      <input id="new-car-vin" type="text" placeholder="VIN (17 символов)" maxlength="17" style="text-transform:uppercase;" />
+      <input id="new-car-model" type="text" placeholder="Марка и модель" />
+      <input id="new-car-year" type="text" placeholder="Год выпуска" inputmode="numeric" maxlength="4" />
       <button class="btn" onclick="addCarToGarage()">Добавить машину</button>
     </div>
   </div>

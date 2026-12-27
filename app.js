@@ -90,7 +90,9 @@ function updateHeaderCar() {
   const label = `${state.carModel || "Выбрать авто"}${plate}`;
   document.getElementById("header-car").textContent = `🚗 ${label} ✎`;
   document.getElementById("book-title").textContent = `Сервисная книжка: ${state.carModel || ""}`;
-  document.getElementById("new-app-title").textContent = `Новая заявка (${state.carModel || ""})`;
+  document.getElementById("new-app-title").textContent = state.carModel
+    ? `Новая заявка (${state.carModel})`
+    : "Новая заявка";
 }
 
 function toggleAuthMode() {
@@ -118,15 +120,12 @@ async function handleAuth() {
   btn.disabled = true;
   try {
     let data;
-    if (isLoginMode) {
+        if (isLoginMode) {
       data = await apiFetch("/auth-login", { phone, password }, false);
     } else {
-            const name = document.getElementById("auth-name").value.trim();
-      const carModel = document.getElementById("auth-car").value.trim();
-      const carPlate = document.getElementById("auth-plate").value.trim();
-      const vinRaw = (document.getElementById("auth-vin")?.value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 17);
-      if (!name || !carModel) return alert("Заполните обязательные поля");
-      data = await apiFetch("/auth-register", { phone, password, name, carModel, carPlate, vin: vinRaw, consent: true }, false);
+      const name = document.getElementById("auth-name").value.trim();
+      if (!name) return alert("Введите ваше имя");
+      data = await apiFetch("/auth-register", { phone, password, name, consent: true }, false);
     }
 
         await window._fb.signInWithCustomToken(window._fb.auth, data.token);
@@ -190,10 +189,10 @@ async function addPersonalNote() {
   }
 
   let pickedCar = null;
-  if (cars.length === 0) {
-    // Нет авто — привязываем к активному из сессии (fallback)
+    if (cars.length === 0) {
+    if (!state.activeCarId) return alert("Сначала добавьте автомобиль в гараже.");
     pickedCar = {
-      id: state.activeCarId || null,
+      id: state.activeCarId,
       car_model: state.carModel || "",
       car_plate: state.carPlate || "",
       vin: state.carVin || ""
@@ -796,6 +795,7 @@ async function deleteRecord(id) {
 
 async function createAppointment() {
   if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
+  if (!state.activeCarId) return alert("Сначала добавьте автомобиль в гараже (нажмите на шапку «🚗 Выбрать авто»).");
   const problem = document.getElementById("problem-input").value.trim();
   if (!problem) return alert("Опишите проблему");
 

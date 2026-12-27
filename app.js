@@ -175,27 +175,78 @@ function switchTab(idx) {
 
 async function addPersonalNote() {
   if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
+
+  // Загружаем авто клиента
+  let cars = [];
+  try {
+    const q = window._fb.query(
+      window._fb.collection(window._fb.db, "cars"),
+      window._fb.where("client_id", "==", state.clientId)
+    );
+    const snap = await window._fb.getDocs(q);
+    cars = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch (e) {
+    console.warn("Не удалось загрузить авто", e);
+  }
+
+  let pickedCar = null;
+  if (cars.length === 0) {
+    // Нет авто — привязываем к активному из сессии (fallback)
+    pickedCar = {
+      id: state.activeCarId || null,
+      car_model: state.carModel || "",
+      car_plate: state.carPlate || "",
+      vin: state.carVin || ""
+    };
+  } else if (cars.length === 1) {
+    pickedCar = cars[0];
+  } else {
+    // Больше одного авто — показываем выбор
+    const list = cars
+      .map((c, i) => `${i + 1}. ${c.car_model || "Без модели"}${c.car_plate ? " (" + c.car_plate + ")" : ""}${c.vin ? " · VIN: " + c.vin : ""}`)
+      .join("\n");
+    const answer = prompt("Выберите автомобиль (введите номер):\n\n" + list, "1");
+    if (answer === null) return;
+    const idx = parseInt(answer, 10) - 1;
+    if (!Number.isFinite(idx) || idx < 0 || idx >= cars.length) {
+      return alert("Неверный номер автомобиля");
+    }
+    pickedCar = cars[idx];
+  }
+
   const text = prompt("Что сделали по автомобилю?");
   if (!text) return;
-  // 👇 ДОБАВЛЯЕМ ЗАПРОС ПРОБЕГА
-  const mileageInput = prompt("Введите пробег на момент ремонта (км):", document.getElementById("mileage-input").value || "0");
-  if (mileageInput === null) return; // отмена
+
+  const mileageInput = prompt(
+    "Введите пробег на момент ремонта (км):",
+    document.getElementById("mileage-input").value || "0"
+  );
+  if (mileageInput === null) return;
   const mileage = parseInt(mileageInput || "0", 10);
   if (!Number.isFinite(mileage) || mileage < 0) return alert("Некорректный пробег");
+
   const today = new Date().toISOString().split("T")[0];
 
   try {
-        await window._fb.addDoc(window._fb.collection(window._fb.db, "service_records"), {
+    await window._fb.addDoc(window._fb.collection(window._fb.db, "service_records"), {
       client_id: state.clientId,
-      car_id: state.activeCarId || null,
-      vin: (state.carVin || "").toUpperCase(),
+      car_id: pickedCar.id || null,
+      vin: (pickedCar.vin || "").toUpperCase(),
       record_date: today,
       mileage,
       description: text.trim(),
       is_official: false
     });
-    loadServiceBook();
-  } catch (e) { alert("Ошибка добавления записи: " + e.message); }
+        // Если заметка добавлена не для активного авто — переключаемся на него,
+    // чтобы запись сразу была видна в журнале
+    if (pickedCar.id && pickedCar.id !== state.activeCarId) {
+      selectCar(pickedCar);
+    } else {
+      loadServiceBook();
+    }
+  } catch (e) {
+    alert("Ошибка добавления записи: " + e.message);
+  }
 }
 
 async function openSettings() {
@@ -448,10 +499,14 @@ async function openGarageModal() {
             <div style="font-size:12px; color:var(--muted); margin-top:4px;">Пробег: ${escapeHtml(car.current_mileage || 0)} км</div>
             ${hint}
           </div>
-          <button class="icon-btn car-transfer-btn" title="Передать авто">📤</button>
+          <div style="display:flex; gap:6px;">
+            <button class="icon-btn car-transfer-btn" title="Передать авто">📤</button>
+            <button class="icon-btn car-delete-btn" title="Удалить авто" style="color:var(--red);">🗑️</button>
+          </div>
         </div>`;
       div.querySelector(".car-pick-area").onclick = () => { if (active) openCarSettingsModal(); else selectCar(car); };
       div.querySelector(".car-transfer-btn").onclick = (e) => { e.stopPropagation(); transferCar(car.id, car.car_model); };
+      div.querySelector(".car-delete-btn").onclick = (e) => { e.stopPropagation(); deleteCarFromGarage(car.id, car.car_model); };
       list.appendChild(div);
     });
   } catch (e) { console.error(e); }
@@ -554,6 +609,36 @@ async function addCarToGarage() {
     await upsertVehicleFromCar(createdCar);
     selectCar(createdCar);
   } catch (e) { alert("Ошибка добавления авто: " + e.message); }
+}
+
+async function deleteCarFromGarage(carId, carModel) {
+  if (!state || !state.clientId) return alert("Ошибка сессии. Войдите заново.");
+  if (!carId) return;
+  if (!confirm(`Удалить авто «${carModel}» из гаража?\n\nИстория ТО и записи по VIN останутся в базе, но авто исчезнет из гаража.`)) return;
+
+  try {
+    await window._fb.deleteDoc(window._fb.doc(window._fb.db, "cars", carId));
+
+    // Если удалили активное авто — переключаемся на другое или очищаем
+        if (state.activeCarId === carId) {
+      const q = window._fb.query(
+        window._fb.collection(window._fb.db, "cars"),
+        window._fb.where("client_id", "==", state.clientId)
+      );
+      const snap = await window._fb.getDocs(q);
+      const remaining = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      if (remaining.length > 0) {
+        selectCar(remaining[0]);
+      } else {
+        saveSession({ activeCarId: "", carModel: "", carPlate: "", carVin: "", carYear: "", carEngine: "" });
+        loadServiceBook();
+      }
+    }
+    closeGarageModal();
+    alert("Автомобиль удалён из гаража.");
+  } catch (e) {
+    alert("Ошибка удаления: " + e.message);
+  }
 }
 
 async function transferCar(carId, carModel) {

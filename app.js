@@ -8,6 +8,35 @@ var selectedPlanId = "plan_6m";
 var cachedPlans = [];
 var forceShowPlans = false;
 
+// ===== ТЕМА =====
+function getStoredTheme() {
+  try { return localStorage.getItem("creativavto_theme") || "system"; } catch (_) { return "system"; }
+}
+function applyTheme(mode) {
+  const html = document.documentElement;
+  if (mode === "system") {
+    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    html.setAttribute("data-theme", prefersDark ? "dark" : "light");
+  } else {
+    html.setAttribute("data-theme", mode);
+  }
+  document.querySelectorAll(".theme-toggle .theme-seg").forEach(el => {
+    el.classList.toggle("active", el.getAttribute("data-mode") === mode);
+  });
+  try { localStorage.setItem("creativavto_theme", mode); } catch (_) {}
+}
+function toggleThemeMode() {
+  const cur = getStoredTheme();
+  const next = cur === "light" ? "system" : cur === "system" ? "dark" : "light";
+  applyTheme(next);
+}
+applyTheme(getStoredTheme());
+if (window.matchMedia) {
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+    if (getStoredTheme() === "system") applyTheme("system");
+  });
+}
+
 var state = (function () {
   try {
     return JSON.parse(localStorage.getItem("creativavto_session") || "null");
@@ -86,9 +115,8 @@ function saveSession(data) {
 
 function updateHeaderCar() {
   if (!state) return;
-  const plate = state.carPlate ? ` (${state.carPlate})` : "";
-  const label = `${state.carModel || "Выбрать авто"}${plate}`;
-  document.getElementById("header-car").textContent = `🚗 ${label} ✎`;
+  const brand = (state.carModel || "").trim().split(" ")[0] || "Выбрать авто";
+  document.getElementById("header-car").textContent = brand;
   document.getElementById("book-title").textContent = `Сервисная книжка: ${state.carModel || ""}`;
   document.getElementById("new-app-title").textContent = state.carModel
     ? `Новая заявка (${state.carModel})`

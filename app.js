@@ -796,7 +796,7 @@ async function createAppointment() {
   if (!problem) return alert("Опишите проблему");
 
   try {
-        await window._fb.addDoc(window._fb.collection(window._fb.db, "appointments"), {
+                await window._fb.addDoc(window._fb.collection(window._fb.db, "appointments"), {
       client_id: state.clientId,
       car_id: state.activeCarId || null,
       vin: (state.carVin || "").toUpperCase(),
@@ -806,6 +806,11 @@ async function createAppointment() {
       client_phone: state.phone,
       problem_description: problem,
       status: "Ожидает ответа мастера",
+      visit_date: "",
+      visit_time: "",
+      repair_duration_min: 0,
+      master_comment: "",
+      created_at: new Date().toISOString()
     });
     document.getElementById("problem-input").value = "";
     alert("Заявка отправлена мастеру!");

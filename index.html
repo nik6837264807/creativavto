@@ -40,12 +40,23 @@
 
   <!-- ОСНОВНОЙ ИНТЕРФЕЙС -->
   <div id="app-shell" class="hidden">
-    <header>
-      <div class="header-left" onclick="openGarageModal()">
-  <div class="header-title">CreativAvto</div>
-  <div class="car-selector" id="header-car">🚗 Загрузка... ▼</div>
-</div>
-      <button class="icon-btn" onclick="openSettings()" aria-label="Настройки">⚙️</button>
+        <header>
+      <div class="header-title" style="text-align:center; width:100%;">CreativAvto</div>
+      <div class="header-row">
+        <button class="car-selector-pill" onclick="openGarageModal()">
+          <span>🚗</span>
+          <span id="header-car">Выбрать авто</span>
+          <span>▼</span>
+        </button>
+        <div class="header-right">
+          <button class="theme-toggle" onclick="toggleThemeMode()" aria-label="Тема">
+            <span class="theme-seg" data-mode="light">☀️</span>
+            <span class="theme-seg" data-mode="system">⚙️</span>
+            <span class="theme-seg" data-mode="dark">🌙</span>
+          </button>
+          <button class="icon-btn" onclick="openSettings()" aria-label="Настройки">⚙️</button>
+        </div>
+      </div>
     </header>
 
     <main>

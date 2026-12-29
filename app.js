@@ -14,28 +14,31 @@ function getStoredTheme() {
 }
 function applyTheme(mode) {
   const html = document.documentElement;
-  if (mode === "system") {
+  let finalMode = mode;
+  if (mode !== "light" && mode !== "dark") {
     const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-    html.setAttribute("data-theme", prefersDark ? "dark" : "light");
-  } else {
-    html.setAttribute("data-theme", mode);
+    finalMode = prefersDark ? "dark" : "light";
   }
+  html.setAttribute("data-theme", finalMode);
   document.querySelectorAll(".theme-toggle .theme-seg").forEach(el => {
-    el.classList.toggle("active", el.getAttribute("data-mode") === mode);
+    el.classList.toggle("active", el.getAttribute("data-mode") === finalMode);
   });
-  try { localStorage.setItem("creativavto_theme", mode); } catch (_) {}
+  try { localStorage.setItem("creativavto_theme", finalMode); } catch (_) {}
 }
 function toggleThemeMode() {
   const cur = getStoredTheme();
-  const next = cur === "light" ? "system" : cur === "system" ? "dark" : "light";
+  // Переключаем только день/ночь. Если в localStorage осталось "system" —
+  // определим текущее по системной теме и переключим на противоположное.
+  let effective = cur;
+  if (effective !== "light" && effective !== "dark") {
+    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    effective = prefersDark ? "dark" : "light";
+  }
+  const next = effective === "light" ? "dark" : "light";
   applyTheme(next);
 }
 applyTheme(getStoredTheme());
-if (window.matchMedia) {
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-    if (getStoredTheme() === "system") applyTheme("system");
-  });
-}
+// Системная тема больше не используется — переключатель только день/ночь.
 
 var state = (function () {
   try {

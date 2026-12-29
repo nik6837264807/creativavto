@@ -1427,13 +1427,13 @@ header {
 }
 
 .theme-toggle .theme-seg {
-  width: 32px;
+  width: 36px;
   height: 36px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: 11px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-soft);
   transition: background 0.2s, color 0.2s;
 }
